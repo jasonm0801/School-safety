@@ -2,1302 +2,818 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>학교안전지수 계산기 · 공시 데이터 정밀 진단</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="학교안전지수" />
+  <title>학교안전지수 계산기 (19단계 · 300/60명 보정)</title>
   <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5f6c7b;
+      --line: #dfe5ee;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
     }
-    /* 숫자 입력 화살표 깔끔하게 정리 */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      opacity: 0.6;
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
     }
-    .glass-card {
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .step-cell {
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
     }
-    .step-cell.active {
-      transform: translateY(-4px) scale(1.08);
-      box-shadow: 0 8px 16px -4px rgba(15, 23, 42, 0.28);
-      z-index: 10;
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.small {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-3, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .sub-box {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .sub-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+    }
+
+    .score-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .score-main {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: #fff;
+      border: 1px solid var(--line);
+      margin-right: 6px;
+    }
+
+    .flag-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+    }
+
+    .flag-list li {
+      margin-bottom: 5px;
+    }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .b-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px;
+      background: #fafafa;
+      font-size: 0.82rem;
+    }
+
+    .b-item strong {
+      display: block;
+      font-size: 0.96rem;
+      margin-top: 2px;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.92rem;
+      user-select: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 6px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
     }
   </style>
 </head>
-<body class="min-h-screen pb-16">
-  <!-- 상단 알림 토스트 (alert 대체) -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
-    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-slate-700">
-      <span id="toastIcon" class="text-emerald-400">✓</span>
-      <span id="toastMessage">알림 메시지</span>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>학교안전지수 계산기</h1>
+      <p class="subtitle">공시 지표(A~J·자체해결 H) 기반 100점 만점 지수 · 19단계(9·1·9) 대칭 척도 · 300명/60명 이하 소규모 보정</p>
+
+      <div class="preset-row">
+        <button class="small" onclick="loadPreset('yeouido_girls')">여의도여고(1단계)</button>
+        <button class="small" onclick="loadPreset('guhyun')">구현고(조치없음 0건)</button>
+        <button class="small" onclick="loadPreset('sumyeong')">수명고(타교생 피해)</button>
+        <button class="small" onclick="loadPreset('gwanak')">관악고(4호 다회 캡)</button>
+        <button class="small" onclick="loadPreset('gyeongin')">경인고(다수가담·6호)</button>
+        <button class="small" onclick="loadPreset('sindorim')">신도림고(미완료 중징계)</button>
+        <button class="small" onclick="loadPreset('hwagok')">화곡고(9호 퇴학)</button>
+        <button class="small" onclick="loadPreset('small_under300')">소규모 240명(2건)</button>
+        <button class="small" onclick="loadPreset('micro_under60')">극소규모 45명(1건)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>결과 요약</h2>
+      <div class="score-banner">
+        <div>
+          <div class="score-main" id="outScore">99.2점</div>
+          <div style="margin-top:6px;">
+            <span class="badge" id="outLevel">1단계</span>
+            <span class="badge" id="outGrade">S등급</span>
+            <span class="badge" id="outSmallRule">300명 초과 일반</span>
+          </div>
+        </div>
+        <div style="font-size:0.84rem; color:var(--muted);" id="outSummaryMeta">
+          유효 분모 A_eff: 445명 · 밀도 배율: 1.00x
+        </div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="b-item">① 일상체감 감점<strong id="ded1Text">-0.0점</strong></div>
+        <div class="b-item">② 사건규모·집단성<strong id="ded2Text">-0.0점</strong></div>
+        <div class="b-item">③ 고수위 유형 밀도<strong id="ded3Text">-0.0점</strong></div>
+        <div class="b-item">④ 보호·선도 조치<strong id="ded4Text">-0.0점</strong></div>
+        <div class="b-item">⑤ 자정/보정 반영<strong id="adjText">+0.0점</strong></div>
+      </div>
+
+      <ul class="flag-list" id="outFlags"></ul>
+
+      <div class="action-bar">
+        <button class="primary" onclick="saveCurrentSchool()">비교표에 추가</button>
+        <button onclick="resetForm()">입력 초기화</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>공시 데이터 입력</h2>
+      <div class="grid-3">
+        <div class="field">
+          <label>학교명</label>
+          <input type="text" id="schoolName" value="여의도여고" oninput="recalc()" />
+        </div>
+        <div class="field">
+          <label>지역(구)</label>
+          <input type="text" id="regionName" value="영등포구" oninput="recalc()" />
+        </div>
+        <div class="field">
+          <label>A. 전교생 수 (명)</label>
+          <input type="number" id="A" min="1" value="445" oninput="recalc()" />
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">가. 학폭 실태조사 (B, C)</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>B. 실태조사 참여율 (%)</label>
+            <input type="number" id="B" min="0" max="100" step="0.1" value="66.5" oninput="recalc()" />
+          </div>
+          <div class="field">
+            <label>C. 실태조사 피해 응답자 수 (명)</label>
+            <input type="number" id="C" min="0" value="3" oninput="recalc()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">나. 공식 학폭위 사건·유형·연루 인원 (D, E, F, G, I)</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>D. 누적 공식 학폭위 수(심의요청)</label>
+            <input type="number" id="D" min="0" value="0" oninput="recalc()" />
+          </div>
+          <div class="field">
+            <label>F. 전체 유형별 합계</label>
+            <input type="number" id="F" min="0" value="0" oninput="recalc()" />
+          </div>
+          <div class="field">
+            <label>다. H. 학교장 자체해결 건수</label>
+            <input type="number" id="selfH" min="0" value="2" oninput="recalc()" />
+          </div>
+        </div>
+
+        <div class="mini-grid" style="margin-top:8px;">
+          <div class="field"><label>E. 신체폭력</label><input type="number" id="e0" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>E. 금품갈취</label><input type="number" id="e1" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>E. 성폭력</label><input type="number" id="e2" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>E. 기타 유형</label><input type="number" id="otherType" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>G. 연루 피해자 수</label><input type="number" id="G" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>I. 연루 가해자 수</label><input type="number" id="I" min="0" value="0" oninput="recalc()" /></div>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">피해자 보호조치(H) — 요청 / 실시완료</div>
+        <div class="mini-grid" id="hInputs"></div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">가해자 선도조치(J, 1~9호) — 요청 / 실시완료</div>
+        <div class="mini-grid" id="jInputs"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>소규모 보정(300명 이하 · 60명 이하) 설정</summary>
+        <div class="sub-box">
+          <div class="grid-2">
+            <div class="field">
+              <label>61~300명 유효 분모 하한(명)</label>
+              <input type="number" id="floor300" min="1" value="200" oninput="recalc()" />
+            </div>
+            <div class="field">
+              <label>60명 이하 유효 분모 하한(명)</label>
+              <input type="number" id="floor60" min="1" value="80" oninput="recalc()" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field">
+              <label>61~300명 밀도 감점 배율</label>
+              <input type="number" id="mult300" min="0.1" max="1.5" step="0.05" value="0.85" oninput="recalc()" />
+            </div>
+            <div class="field">
+              <label>60명 이하 밀도 감점 배율</label>
+              <input type="number" id="mult60" min="0.1" max="1.5" step="0.05" value="0.60" oninput="recalc()" />
+            </div>
+          </div>
+          <div class="action-bar">
+            <button class="small" onclick="resetWeights()">기본 보정값 복원</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>학교 비교표</span>
+        <span>
+          <button class="small" onclick="sortSaved()">점수순 정렬</button>
+          <button class="small" onclick="copyTSV()">표 복사(TSV)</button>
+          <button class="small" onclick="clearSaved()">비우기</button>
+        </span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>학교명</th>
+              <th>전교생</th>
+              <th>보정구분</th>
+              <th>안전지수</th>
+              <th>19단계</th>
+              <th>등급</th>
+              <th>주요 특이사항</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
-  <!-- 헤더 영역 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">
-          S
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">학교안전지수 계산기</h1>
-            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">100점 만점 · 18단계 척도</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-0.5">학교알리미 공시 지표(A~J 및 자체해결 H) 기반 양적·질적 통합 분석기</p>
-        </div>
-      </div>
-
-      <!-- 프리셋 & 초기화 컨트롤 -->
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="presetSelect" class="bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[210px]">
-          <option value="">-- 분석 사례 프리셋 불러오기 --</option>
-          <option value="yeouido_g">여의도여고 (영등포구 · 최상위 평화)</option>
-          <option value="janghoon">장훈고 (영등포구 · 응답 0명 안정)</option>
-          <option value="guhyeon">구현고 (구로구 · 조치없음 0건 특이통계)</option>
-          <option value="gocheok">고척고 (구로구 · 1호 경징계 종결)</option>
-          <option value="sumyeong">수명고 (강서구 · 타교생 연루 피해 보정)</option>
-          <option value="guro">구로고 (구로구 · 일상 잔갈등·자체해결형)</option>
-          <option value="yeongshin">영신고 (영등포구 · 신체 3·상담 3 보통)</option>
-          <option value="sopa">서울공연예술고 (구로구 · 성폭력 1·5호 2건)</option>
-          <option value="yeongdeungpo_g">영등포여고 (영등포구 · 1인 집중형)</option>
-          <option value="gwanak">관악고 (영등포구 · 성폭력 1·4호 쪼개기)</option>
-          <option value="gyeongin">경인고 (구로구 · 가해 9명 집단·6호·치료)</option>
-          <option value="sindorim">신도림고 (구로구 · 6·7호 중징계 미완료)</option>
-          <option value="hwagok">화곡고 (강서구 · 9호 퇴학처분 집행)</option>
-        </select>
-
-        <button type="button" id="toggleWeightsBtn" class="px-3 py-2 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
-          <span>가중치 설정</span>
-        </button>
-
-        <button type="button" id="resetBtn" class="px-3 py-2 text-sm font-semibold rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
-          초기화
-        </button>
-      </div>
-    </div>
-
-    <!-- 가중치 커스터마이징 패널 (접이식) -->
-    <div id="weightsPanel" class="hidden border-t border-slate-200 bg-slate-50/90">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-sm font-bold text-slate-800">산출 가중치 및 행정 보정계수 커스터마이징</h2>
-            <p class="text-xs text-slate-500">선도조치(1~9호) 벌점, 고수위 유형 가중치, 특이 통계 자동 감면율을 직접 조정할 수 있습니다.</p>
-          </div>
-          <button type="button" id="restoreWeightsBtn" class="self-start sm:self-auto px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition">
-            기본 가중치 복원
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <!-- 선도조치 1~9호 가중치 -->
-          <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-            <div class="font-bold text-slate-700 mb-2">가해자 선도조치 건당 감점 (요청 기준)</div>
-            <div class="grid grid-cols-3 gap-2">
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">1~3호(경징계)</span>
-                <input type="number" step="0.1" id="w_j13" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="0.5" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">4호(사회봉사)</span>
-                <input type="number" step="0.1" id="w_j4" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="1.5" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">5호(특별교육)</span>
-                <input type="number" step="0.1" id="w_j5" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="2.0" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">6호(출석정지)</span>
-                <input type="number" step="0.5" id="w_j6" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-amber-700" value="5.0" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">7호(학급교체)</span>
-                <input type="number" step="0.5" id="w_j7" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-orange-700" value="7.0" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">8호(전학)</span>
-                <input type="number" step="0.5" id="w_j8" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-rose-700" value="12.0" />
-              </label>
-              <label class="flex flex-col col-span-3 sm:col-span-1">
-                <span class="text-slate-500 mb-0.5">9호(퇴학처분)</span>
-                <input type="number" step="1.0" id="w_j9" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-red-700" value="18.0" />
-              </label>
-            </div>
-          </div>
-
-          <!-- 고수위 유형 가중치 -->
-          <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-            <div class="font-bold text-slate-700 mb-2">고수위 유형 건당 가중치 (500명 환산 기준)</div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">신체폭력 (E₁)</span>
-                <input type="number" step="0.5" id="w_phys" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="2.5" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">금품갈취 (E₂)</span>
-                <input type="number" step="0.5" id="w_extort" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="4.0" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">성폭력 (E₃)</span>
-                <input type="number" step="0.5" id="w_sex" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="4.5" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">기타 유형 (E₄)</span>
-                <input type="number" step="0.5" id="w_other" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="1.5" />
-              </label>
-            </div>
-          </div>
-
-          <!-- 행정 착시 보정 계수 -->
-          <div class="bg-white p-3.5 rounded-xl border border-slate-200">
-            <div class="font-bold text-slate-700 mb-2">특이 통계 행정 착시 감면율 (%)</div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">타교생 가해 피해 감면</span>
-                <input type="number" min="0" max="100" step="5" id="w_ext_discount" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-indigo-700" value="60" />
-              </label>
-              <label class="flex flex-col">
-                <span class="text-slate-500 mb-0.5">조치없음·취하 종결 감면</span>
-                <input type="number" min="0" max="100" step="5" id="w_noact_discount" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-indigo-700" value="80" />
-              </label>
-              <label class="flex flex-col col-span-2">
-                <span class="text-slate-500 mb-0.5">미완료 처분 반영 비율 (% · 행정심판/이월)</span>
-                <input type="number" min="0" max="100" step="5" id="w_uncomp_ratio" class="weight-input border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800" value="70" />
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- 메인 콘텐츠 그리드 -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- 좌측: 입력 폼 영역 (7컬럼) -->
-      <section class="lg:col-span-7 space-y-5">
-        <!-- 기본 정보 & 실태조사 (A, B, C, 다.H) -->
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 text-xs font-extrabold flex items-center justify-center">1</span>
-              기본 규모 · 실태조사 · 학교장 자체해결
-            </h2>
-            <span class="text-xs text-slate-400">분모 및 수면 아래 체감 지표</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">학교명 (선택 입력)</label>
-              <input type="text" id="schoolName" placeholder="예: 여의도여고" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">지역 / 자치구 (선택 입력)</label>
-              <input type="text" id="schoolRegion" placeholder="예: 서울 영등포구" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">A. 전교생 수 (명)</label>
-              <input type="number" id="in_A" min="1" value="600" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">B. 실태 참여율 (%)</label>
-              <input type="number" id="in_B" min="0" max="100" step="0.1" value="85.0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">C. 피해 응답자 (명)</label>
-              <input type="number" id="in_C" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200/80">
-              <label class="block text-xs font-bold text-emerald-900 mb-1">다.H 자체해결 (건)</label>
-              <input type="number" id="in_selfH" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-emerald-300 px-2.5 py-1.5 text-sm font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 공식 학폭위 심의 & 고수위 유형 (D, E, F, G, I) -->
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 text-xs font-extrabold flex items-center justify-center">2</span>
-              공식 학폭위 심의 규모 및 유형 (D ~ I)
-            </h2>
-            <span class="text-xs text-slate-400">사건 빈도 · 집단성 · 죄질 축</span>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">D. 공식 심의요청</label>
-              <input type="number" id="in_D" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">F. 전체 유형 합계</label>
-              <input type="number" id="in_F" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">G. 연루 피해자 (명)</label>
-              <input type="number" id="in_G" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-              <label class="block text-xs font-bold text-slate-700 mb-1">I. 연루 가해자 (명)</label>
-              <input type="number" id="in_I" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          </div>
-
-          <!-- E. 고수위 및 기타 유형 -->
-          <div class="bg-rose-50/50 border border-rose-200/70 rounded-xl p-3.5">
-            <div class="text-xs font-bold text-rose-900 mb-2.5 flex items-center justify-between">
-              <span>E. 고수위 폭력 유형 건수 및 기타</span>
-              <span class="text-[11px] font-normal text-rose-700">전체 유형(F) 중 고수위·기타 비중</span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">신체폭력</label>
-                <input type="number" id="in_E_phys" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-rose-200 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">금품갈취</label>
-                <input type="number" id="in_E_extort" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-rose-200 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">성폭력</label>
-                <input type="number" id="in_E_sex" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-rose-200 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">기타 유형</label>
-                <input type="number" id="in_E_other" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 피해자 보호조치(H) 및 가해자 선도조치(J) -->
-        <div class="glass-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center">3</span>
-              피해자 보호조치(H) & 가해자 선도조치(J · 1~9호)
-            </h2>
-            <span class="text-xs text-slate-400">사건의 실질 타격 & 죄질 핵심 축</span>
-          </div>
-
-          <!-- H. 피해자 보호조치 -->
-          <div class="mb-5">
-            <div class="text-xs font-bold text-slate-700 mb-2">H. 피해자 누적 보호조치 건수 (실시/요청 기준)</div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">심리상담</label>
-                <input type="number" id="in_H_counsel" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2 py-1 text-sm font-bold text-slate-900" />
-              </div>
-              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">일시보호</label>
-                <input type="number" id="in_H_temp" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2 py-1 text-sm font-bold text-slate-900" />
-              </div>
-              <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200">
-                <label class="block text-[11px] font-bold text-amber-900 mb-1">치료·요양</label>
-                <input type="number" id="in_H_treat" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-amber-300 px-2 py-1 text-sm font-bold text-amber-900" />
-              </div>
-              <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200">
-                <label class="block text-[11px] font-bold text-amber-900 mb-1">학급교체</label>
-                <input type="number" id="in_H_class" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-amber-300 px-2 py-1 text-sm font-bold text-amber-900" />
-              </div>
-              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 col-span-2 sm:col-span-1">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">기타 보호</label>
-                <input type="number" id="in_H_other" min="0" value="0" class="calc-input w-full bg-white rounded-lg border border-slate-300 px-2 py-1 text-sm font-bold text-slate-900" />
-              </div>
-            </div>
-          </div>
-
-          <!-- J. 가해자 선도조치 1호~9호 테이블 -->
-          <div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-              <span class="text-xs font-bold text-slate-700">J. 가해자 누적 선도조치 건수 (1호 ~ 9호)</span>
-              <button type="button" id="syncCompBtn" class="self-start sm:self-auto text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 transition">
-                요청 건수 → 실시완료 일괄 복사
-              </button>
-            </div>
-
-            <div class="overflow-x-auto rounded-xl border border-slate-200">
-              <table class="w-full text-xs text-center">
-                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                  <tr>
-                    <th class="py-2 px-2 text-left">구분</th>
-                    <th class="py-2 px-1">1호<br><span class="text-[10px] font-normal text-slate-500">서면사과</span></th>
-                    <th class="py-2 px-1">2호<br><span class="text-[10px] font-normal text-slate-500">접촉금지</span></th>
-                    <th class="py-2 px-1">3호<br><span class="text-[10px] font-normal text-slate-500">교내봉사</span></th>
-                    <th class="py-2 px-1 bg-blue-50/60">4호<br><span class="text-[10px] font-normal text-blue-600">사회봉사</span></th>
-                    <th class="py-2 px-1 bg-blue-50/60">5호<br><span class="text-[10px] font-normal text-blue-600">특별교육</span></th>
-                    <th class="py-2 px-1 bg-amber-50">6호<br><span class="text-[10px] font-normal text-amber-700">출석정지</span></th>
-                    <th class="py-2 px-1 bg-orange-50">7호<br><span class="text-[10px] font-normal text-orange-700">학급교체</span></th>
-                    <th class="py-2 px-1 bg-rose-50">8호<br><span class="text-[10px] font-normal text-rose-700">전학</span></th>
-                    <th class="py-2 px-1 bg-red-100/80">9호<br><span class="text-[10px] font-normal text-red-700">퇴학</span></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200 bg-white">
-                  <tr>
-                    <td class="py-2 px-2 text-left font-bold text-slate-700 whitespace-nowrap">요청 건수</td>
-                    <td class="p-1"><input type="number" min="0" value="0" id="j_req_1" class="calc-input j-req w-11 text-center border border-slate-300 rounded py-1 font-semibold" /></td>
-                    <td class="p-1"><input type="number" min="0" value="0" id="j_req_2" class="calc-input j-req w-11 text-center border border-slate-300 rounded py-1 font-semibold" /></td>
-                    <td class="p-1"><input type="number" min="0" value="0" id="j_req_3" class="calc-input j-req w-11 text-center border border-slate-300 rounded py-1 font-semibold" /></td>
-                    <td class="p-1 bg-blue-50/30"><input type="number" min="0" value="0" id="j_req_4" class="calc-input j-req w-11 text-center border border-blue-200 rounded py-1 font-semibold" /></td>
-                    <td class="p-1 bg-blue-50/30"><input type="number" min="0" value="0" id="j_req_5" class="calc-input j-req w-11 text-center border border-blue-200 rounded py-1 font-semibold" /></td>
-                    <td class="p-1 bg-amber-50/40"><input type="number" min="0" value="0" id="j_req_6" class="calc-input j-req w-11 text-center border border-amber-300 rounded py-1 font-bold text-amber-900" /></td>
-                    <td class="p-1 bg-orange-50/40"><input type="number" min="0" value="0" id="j_req_7" class="calc-input j-req w-11 text-center border border-orange-300 rounded py-1 font-bold text-orange-900" /></td>
-                    <td class="p-1 bg-rose-50/40"><input type="number" min="0" value="0" id="j_req_8" class="calc-input j-req w-11 text-center border border-rose-300 rounded py-1 font-bold text-rose-900" /></td>
-                    <td class="p-1 bg-red-50/50"><input type="number" min="0" value="0" id="j_req_9" class="calc-input j-req w-11 text-center border border-red-300 rounded py-1 font-extrabold text-red-900" /></td>
-                  </tr>
-                  <tr>
-                    <td class="py-2 px-2 text-left font-bold text-slate-600 whitespace-nowrap">실시 완료</td>
-                    <td class="p-1"><input type="number" min="0" value="0" id="j_cmp_1" class="calc-input j-cmp w-11 text-center border border-slate-300 rounded py-1 font-semibold" /></td>
-                    <td class="p-1"><input type="number" min="0" value="0" id="j_cmp_2" class="calc-input j-cmp w-11 text-center border border-slate-300 rounded py-1 font-semibold" /></td>
-                    <td class="p-1"><input type="number" min="0" value="0" id="j_cmp_3" class="calc-input j-cmp w-11 text-center border border-slate-300 rounded py-1 font-semibold" /></td>
-                    <td class="p-1 bg-blue-50/30"><input type="number" min="0" value="0" id="j_cmp_4" class="calc-input j-cmp w-11 text-center border border-blue-200 rounded py-1 font-semibold" /></td>
-                    <td class="p-1 bg-blue-50/30"><input type="number" min="0" value="0" id="j_cmp_5" class="calc-input j-cmp w-11 text-center border border-blue-200 rounded py-1 font-semibold" /></td>
-                    <td class="p-1 bg-amber-50/40"><input type="number" min="0" value="0" id="j_cmp_6" class="calc-input j-cmp w-11 text-center border border-amber-300 rounded py-1 font-bold text-amber-900" /></td>
-                    <td class="p-1 bg-orange-50/40"><input type="number" min="0" value="0" id="j_cmp_7" class="calc-input j-cmp w-11 text-center border border-orange-300 rounded py-1 font-bold text-orange-900" /></td>
-                    <td class="p-1 bg-rose-50/40"><input type="number" min="0" value="0" id="j_cmp_8" class="calc-input j-cmp w-11 text-center border border-rose-300 rounded py-1 font-bold text-rose-900" /></td>
-                    <td class="p-1 bg-red-50/50"><input type="number" min="0" value="0" id="j_cmp_9" class="calc-input j-cmp w-11 text-center border border-red-300 rounded py-1 font-extrabold text-red-900" /></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 우측: 실시간 산출 대시보드 (5컬럼) -->
-      <section class="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
-        <!-- 메인 스코어 카드 -->
-        <div id="scoreCard" class="glass-card rounded-2xl p-6 relative overflow-hidden">
-          <div class="flex items-start justify-between gap-3 mb-4">
-            <div>
-              <span id="displayRegion" class="text-xs font-semibold text-slate-400 block">공시 데이터 분석 결과</span>
-              <h2 id="displaySchoolName" class="text-xl font-extrabold text-slate-900 mt-0.5">미지정 학교</h2>
-            </div>
-            <div id="gradeBadge" class="px-3.5 py-1.5 rounded-xl text-sm font-extrabold bg-sky-100 text-sky-800 border border-sky-200 shadow-sm">
-              S 등급 · 최상위 평화
-            </div>
-          </div>
-
-          <!-- 점수 및 원형/바 게이지 -->
-          <div class="flex items-end justify-between my-4">
-            <div>
-              <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">학교안전지수 (100점 만점)</div>
-              <div class="flex items-baseline gap-1.5">
-                <span id="finalScore" class="text-5xl font-black tracking-tight text-slate-900">100.0</span>
-                <span class="text-lg font-bold text-slate-400">/ 100점</span>
-              </div>
-            </div>
-            <div class="text-right">
-              <div class="text-xs font-bold text-slate-500 mb-1">18단계 난이도 척도</div>
-              <div id="levelBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900 text-white text-base font-extrabold">
-                <span>1단계</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 진행률 바 -->
-          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80 mb-5">
-            <div id="scoreProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-300" style="width: 100%"></div>
-          </div>
-
-          <!-- 18단계 시각적 그리드 바 (3행 x 6칸 = 18단계) -->
-          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
-            <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-2">
-              <span>18단계 난이도 위치 (1: 최상위 평화 → 18: 극한)</span>
-              <span id="levelZoneLabel" class="text-indigo-600">1~2단계 · 최상위 평화</span>
-            </div>
-            <div id="stepGrid" class="grid grid-cols-6 gap-1.5">
-              <!-- JS로 1~18단계 버튼 생성 -->
-            </div>
-          </div>
-
-          <!-- 비교목록 저장 버튼 -->
-          <button type="button" id="saveCompareBtn" class="mt-4 w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-            <span>현재 결과 비교목록에 저장</span>
-          </button>
-        </div>
-
-        <!-- 5대 세부 항목별 산출 내역 -->
-        <div class="glass-card rounded-2xl p-5">
-          <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center justify-between">
-            <span>항목별 감점 및 행정 보정 상세</span>
-            <span class="text-xs font-normal text-slate-400">기준점 100점에서 차감/가산</span>
-          </h3>
-
-          <div class="space-y-3 text-xs">
-            <!-- ① 일상 체감 -->
-            <div>
-              <div class="flex justify-between font-semibold mb-1">
-                <span class="text-slate-700">① 일상 체감·암수율 감점 <span class="text-slate-400 font-normal">(최대 15점)</span></span>
-                <span id="sub_daily" class="font-bold text-slate-900">-0.0점</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div id="bar_daily" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <!-- ② 사건 규모·집단성 -->
-            <div>
-              <div class="flex justify-between font-semibold mb-1">
-                <span class="text-slate-700">② 공식 사건 규모·집단성 <span class="text-slate-400 font-normal">(최대 20점)</span></span>
-                <span id="sub_scale" class="font-bold text-slate-900">-0.0점</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div id="bar_scale" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <!-- ③ 죄질·고수위 유형 -->
-            <div>
-              <div class="flex justify-between font-semibold mb-1">
-                <span class="text-slate-700">③ 죄질·고수위 유형 비중 <span class="text-slate-400 font-normal">(최대 25점)</span></span>
-                <span id="sub_severity" class="font-bold text-slate-900">-0.0점</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div id="bar_severity" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <!-- ④ 처분 강도·피해 타격 -->
-            <div>
-              <div class="flex justify-between font-semibold mb-1">
-                <span class="text-slate-700">④ 처분 강도·실질 피해 타격 <span class="text-slate-400 font-normal">(최대 40점)</span></span>
-                <span id="sub_action" class="font-bold text-rose-700">-0.0점</span>
-              </div>
-              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div id="bar_action" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <!-- ⑤ 행정 착시 & 자정 작용 보정 -->
-            <div class="pt-2 border-t border-slate-100 flex justify-between items-center font-semibold">
-              <span class="text-slate-700">⑤ 행정 착시 & 자정 작용 보정</span>
-              <span id="sub_adjust" class="font-extrabold text-emerald-600">+0.0점</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 특이 통계 자동 진단 배지 & 해석 코멘트 -->
-        <div class="glass-card rounded-2xl p-5">
-          <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-1.5">
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span>특이 통계 자동 진단 & 행간 해석</span>
-          </h3>
-          <div id="diagnosticsContainer" class="space-y-2 text-xs">
-            <!-- JS로 자동 진단 카드 렌더링 -->
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- 하단: 다중 학교 비교 테이블 -->
-    <section class="mt-8 glass-card rounded-2xl p-5 sm:p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-base font-bold text-slate-900">저장된 학교 비교 목록</h2>
-          <p class="text-xs text-slate-500 mt-0.5">여러 학교의 공시 데이터를 계산한 뒤 저장해 안전지수와 18단계를 한눈에 비교해 보세요.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="sortScoreBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            안전지수 높은순 정렬
-          </button>
-          <button type="button" id="copyTableBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition">
-            비교표 텍스트/CSV 복사
-          </button>
-          <button type="button" id="clearCompareBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
-            목록 비우기
-          </button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto rounded-xl border border-slate-200">
-        <table class="w-full text-xs text-left">
-          <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-            <tr>
-              <th class="py-3 px-3">순위</th>
-              <th class="py-3 px-3">학교명 (지역)</th>
-              <th class="py-3 px-3 text-center">안전지수</th>
-              <th class="py-3 px-3 text-center">등급</th>
-              <th class="py-3 px-3 text-center">18단계</th>
-              <th class="py-3 px-3 text-center">전교생(A)</th>
-              <th class="py-3 px-3 text-center">심의(D)</th>
-              <th class="py-3 px-3 text-center">고수위(신/갈/성)</th>
-              <th class="py-3 px-3 text-center">가해자(I)</th>
-              <th class="py-3 px-3">핵심 진단 요약</th>
-              <th class="py-3 px-3 text-center">삭제</th>
-            </tr>
-          </thead>
-          <tbody id="compareTableBody" class="divide-y divide-slate-200 bg-white">
-            <tr id="emptyCompareRow">
-              <td colspan="11" class="py-8 text-center text-slate-400">
-                아직 저장된 학교가 없습니다. 상단 프리셋을 선택하거나 수치를 입력한 뒤 <strong>[현재 결과 비교목록에 저장]</strong>을 눌러주세요.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
   <script>
-    // 1. 실제 분석 사례 프리셋 데이터
+    const H_LABELS = ["심리상담", "일시보호", "치료·요양", "학급교체", "기타보호"];
+
     const PRESETS = {
-      yeouido_g: {
-        name: "여의도여고", region: "서울 영등포구",
-        A: 445, B: 66.5, C: 3, D: 0,
-        E_phys: 0, E_extort: 0, E_sex: 0, E_other: 0, F: 0,
-        G: 0, H_counsel: 0, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 0, j_req: [0,0,0,0,0,0,0,0,0], j_cmp: [0,0,0,0,0,0,0,0,0], selfH: 2
+      yeouido_girls: {
+        name: "여의도여고", region: "영등포구", A: 445, B: 66.5, C: 3,
+        D: 0, F: 0, selfH: 2, e0: 0, e1: 0, e2: 0, otherType: 0, G: 0, I: 0,
+        hReq: [0,0,0,0,0], hDone: [0,0,0,0,0],
+        jReq: [0,0,0,0,0,0,0,0,0], jDone: [0,0,0,0,0,0,0,0,0]
       },
-      janghoon: {
-        name: "장훈고", region: "서울 영등포구",
-        A: 732, B: 88.3, C: 0, D: 2,
-        E_phys: 2, E_extort: 0, E_sex: 0, E_other: 0, F: 5,
-        G: 2, H_counsel: 0, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 1, j_req: [1,0,0,0,0,0,0,0,0], j_cmp: [1,0,0,0,0,0,0,0,0], selfH: 2
-      },
-      guhyeon: {
-        name: "구현고", region: "서울 구로구",
-        A: 742, B: 83.8, C: 4, D: 3,
-        E_phys: 1, E_extort: 0, E_sex: 0, E_other: 0, F: 5,
-        G: 0, H_counsel: 0, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 0, j_req: [0,0,0,0,0,0,0,0,0], j_cmp: [0,0,0,0,0,0,0,0,0], selfH: 4
-      },
-      gocheok: {
-        name: "고척고", region: "서울 구로구",
-        A: 764, B: 80.5, C: 9, D: 2,
-        E_phys: 1, E_extort: 0, E_sex: 0, E_other: 0, F: 5,
-        G: 2, H_counsel: 2, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 2, j_req: [2,0,0,0,0,0,0,0,0], j_cmp: [2,0,0,0,0,0,0,0,0], selfH: 3
+      guhyun: {
+        name: "구현고", region: "구로구", A: 520, B: 82.0, C: 4,
+        D: 3, F: 3, selfH: 4, e0: 1, e1: 0, e2: 0, otherType: 2, G: 0, I: 0,
+        hReq: [0,0,0,0,0], hDone: [0,0,0,0,0],
+        jReq: [0,0,0,0,0,0,0,0,0], jDone: [0,0,0,0,0,0,0,0,0]
       },
       sumyeong: {
-        name: "수명고", region: "서울 강서구",
-        A: 546, B: 82.0, C: 4, D: 4,
-        E_phys: 1, E_extort: 0, E_sex: 3, E_other: 0, F: 5,
-        G: 4, H_counsel: 0, H_temp: 0, H_treat: 0, H_class: 0, H_other: 4,
-        I: 0, j_req: [0,0,0,0,0,0,0,0,0], j_cmp: [0,0,0,0,0,0,0,0,0], selfH: 1
-      },
-      guro: {
-        name: "구로고", region: "서울 구로구",
-        A: 918, B: 89.1, C: 15, D: 2,
-        E_phys: 2, E_extort: 0, E_sex: 0, E_other: 0, F: 3,
-        G: 2, H_counsel: 0, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 2, j_req: [2,2,0,1,0,0,0,0,0], j_cmp: [2,2,0,1,0,0,0,0,0], selfH: 7
-      },
-      yeongshin: {
-        name: "영신고", region: "서울 영등포구",
-        A: 619, B: 57.2, C: 1, D: 3,
-        E_phys: 3, E_extort: 0, E_sex: 0, E_other: 0, F: 4,
-        G: 3, H_counsel: 3, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 3, j_req: [2,2,1,0,1,0,0,0,0], j_cmp: [2,2,1,0,1,0,0,0,0], selfH: 1
-      },
-      sopa: {
-        name: "서울공연예술고", region: "서울 구로구",
-        A: 743, B: 77.3, C: 3, D: 2,
-        E_phys: 0, E_extort: 0, E_sex: 1, E_other: 0, F: 2,
-        G: 2, H_counsel: 2, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 2, j_req: [1,0,2,0,2,0,0,0,0], j_cmp: [1,0,2,0,2,0,0,0,0], selfH: 2
-      },
-      yeongdeungpo_g: {
-        name: "영등포여고", region: "서울 영등포구",
-        A: 374, B: 70.9, C: 1, D: 4,
-        E_phys: 0, E_extort: 0, E_sex: 2, E_other: 2, F: 4,
-        G: 2, H_counsel: 2, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 1, j_req: [0,0,1,1,2,0,0,0,0], j_cmp: [0,0,1,1,2,0,0,0,0], selfH: 0
+        name: "수명고", region: "강서구", A: 546, B: 78.0, C: 3,
+        D: 4, F: 4, selfH: 2, e0: 1, e1: 0, e2: 3, otherType: 0, G: 2, I: 0,
+        hReq: [0,0,0,0,4], hDone: [0,0,0,0,4],
+        jReq: [0,0,0,0,0,0,0,0,0], jDone: [0,0,0,0,0,0,0,0,0]
       },
       gwanak: {
-        name: "관악고", region: "서울 영등포구",
-        A: 688, B: 75.0, C: 3, D: 1,
-        E_phys: 0, E_extort: 0, E_sex: 1, E_other: 0, F: 2,
-        G: 1, H_counsel: 0, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 1, j_req: [0,0,0,5,0,0,0,0,0], j_cmp: [0,0,0,5,0,0,0,0,0], selfH: 1
+        name: "관악고", region: "영등포구", A: 580, B: 75.0, C: 4,
+        D: 1, F: 1, selfH: 1, e0: 0, e1: 0, e2: 1, otherType: 0, G: 1, I: 1,
+        hReq: [0,0,0,0,0], hDone: [0,0,0,0,0],
+        jReq: [0,0,0,5,0,0,0,0,0], jDone: [0,0,0,5,0,0,0,0,0]
       },
       gyeongin: {
-        name: "경인고", region: "서울 구로구",
-        A: 1105, B: 50.3, C: 11, D: 3,
-        E_phys: 1, E_extort: 0, E_sex: 1, E_other: 0, F: 3,
-        G: 2, H_counsel: 0, H_temp: 0, H_treat: 1, H_class: 0, H_other: 0,
-        I: 9, j_req: [3,4,2,1,1,1,0,0,0], j_cmp: [3,4,2,1,1,1,0,0,0], selfH: 5
+        name: "경인고", region: "구로구", A: 1105, B: 50.3, C: 11,
+        D: 3, F: 3, selfH: 5, e0: 1, e1: 0, e2: 1, otherType: 1, G: 2, I: 9,
+        hReq: [0,0,1,0,0], hDone: [0,0,1,0,0],
+        jReq: [3,4,2,1,1,1,0,0,0], jDone: [3,4,2,1,1,1,0,0,0]
       },
       sindorim: {
-        name: "신도림고", region: "서울 구로구",
-        A: 560, B: 32.0, C: 4, D: 6,
-        E_phys: 3, E_extort: 0, E_sex: 3, E_other: 0, F: 10,
-        G: 9, H_counsel: 1, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 12, j_req: [7,5,0,1,0,2,3,0,0], j_cmp: [7,5,0,0,0,0,0,0,0], selfH: 1
+        name: "신도림고", region: "구로구", A: 640, B: 32.0, C: 2,
+        D: 6, F: 6, selfH: 2, e0: 3, e1: 0, e2: 3, otherType: 0, G: 4, I: 12,
+        hReq: [1,0,0,0,0], hDone: [1,0,0,0,0],
+        jReq: [1,1,1,1,2,2,3,0,0], jDone: [1,1,1,1,1,0,0,0,0]
       },
       hwagok: {
-        name: "화곡고", region: "서울 강서구",
-        A: 693, B: 78.0, C: 3, D: 6,
-        E_phys: 6, E_extort: 0, E_sex: 1, E_other: 0, F: 8,
-        G: 6, H_counsel: 1, H_temp: 0, H_treat: 0, H_class: 0, H_other: 0,
-        I: 7, j_req: [3,2,2,1,0,0,0,0,1], j_cmp: [3,2,2,1,0,0,0,0,1], selfH: 2
+        name: "화곡고", region: "강서구", A: 693, B: 74.0, C: 3,
+        D: 7, F: 7, selfH: 2, e0: 6, e1: 0, e2: 1, otherType: 0, G: 3, I: 5,
+        hReq: [0,0,0,0,0], hDone: [0,0,0,0,0],
+        jReq: [2,1,1,1,1,0,0,0,1], jDone: [2,1,1,1,1,0,0,0,1]
+      },
+      small_under300: {
+        name: "소규모고(예시)", region: "서울 외곽", A: 240, B: 78.0, C: 3,
+        D: 2, F: 2, selfH: 1, e0: 1, e1: 0, e2: 0, otherType: 1, G: 2, I: 2,
+        hReq: [0,0,0,0,0], hDone: [0,0,0,0,0],
+        jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0]
+      },
+      micro_under60: {
+        name: "극소규모고(예시)", region: "도서·농어촌", A: 45, B: 88.9, C: 1,
+        D: 1, F: 1, selfH: 0, e0: 0, e1: 0, e2: 0, otherType: 1, G: 1, I: 1,
+        hReq: [0,0,0,0,0], hDone: [0,0,0,0,0],
+        jReq: [1,0,0,0,0,0,0,0,0], jDone: [1,0,0,0,0,0,0,0,0]
       }
     };
 
-    // 18단계 색상 팔레트 (1행: 하늘~청록, 2행: 초록~주황, 3행: 빨강~다크)
-    const STEP_COLORS = [
-      "bg-sky-200 text-sky-900 border-sky-300",       // 1
-      "bg-sky-300 text-sky-950 border-sky-400",       // 2
-      "bg-blue-200 text-blue-900 border-blue-300",    // 3
-      "bg-blue-300 text-blue-950 border-blue-400",    // 4
-      "bg-teal-200 text-teal-900 border-teal-300",    // 5
-      "bg-teal-300 text-teal-950 border-teal-400",    // 6
-      "bg-emerald-200 text-emerald-900 border-emerald-300", // 7
-      "bg-lime-300 text-lime-950 border-lime-400",    // 8
-      "bg-yellow-300 text-yellow-950 border-yellow-400", // 9
-      "bg-amber-300 text-amber-950 border-amber-400", // 10
-      "bg-orange-300 text-orange-950 border-orange-400", // 11
-      "bg-orange-400 text-white border-orange-500",   // 12
-      "bg-rose-400 text-white border-rose-500",       // 13
-      "bg-red-500 text-white border-red-600",         // 14
-      "bg-red-600 text-white border-red-700",         // 15
-      "bg-red-700 text-white border-red-800",         // 16
-      "bg-purple-800 text-white border-purple-900",   // 17
-      "bg-slate-900 text-white border-slate-950"      // 18
-    ];
-
     let savedList = [];
-    let lastCalculation = null;
 
-    // 토스트 알림 함수
-    function showToast(msg, isError = false) {
-      const toast = document.getElementById("toast");
-      const icon = document.getElementById("toastIcon");
-      const text = document.getElementById("toastMessage");
-      icon.textContent = isError ? "!" : "✓";
-      icon.className = isError ? "text-rose-400 font-bold" : "text-emerald-400 font-bold";
-      text.textContent = msg;
-      toast.classList.remove("hidden", "translate-y-2", "opacity-0");
-      setTimeout(() => {
-        toast.classList.add("translate-y-2", "opacity-0");
-        setTimeout(() => toast.classList.add("hidden"), 300);
-      }, 2400);
+    function buildDynamicInputs() {
+      const hWrap = document.getElementById("hInputs");
+      hWrap.innerHTML = H_LABELS.map((lbl, idx) => `
+        <div class="field">
+          <label>${lbl} (요/완)</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="hReq_${idx}" min="0" value="0" oninput="recalc()" />
+            <input type="number" id="hDone_${idx}" min="0" value="0" oninput="recalc()" />
+          </div>
+        </div>
+      `).join("");
+
+      const jWrap = document.getElementById("jInputs");
+      let html = "";
+      for (let i = 0; i < 9; i++) {
+        html += `
+          <div class="field">
+            <label>${i + 1}호 (요/완)</label>
+            <div style="display:flex; gap:4px;">
+              <input type="number" id="jReq_${i}" min="0" value="0" oninput="recalc()" />
+              <input type="number" id="jDone_${i}" min="0" value="0" oninput="recalc()" />
+            </div>
+          </div>
+        `;
+      }
+      jWrap.innerHTML = html;
     }
 
-    // 18단계 그리드 초기화
-    function initStepGrid() {
-      const grid = document.getElementById("stepGrid");
-      grid.innerHTML = "";
-      for (let i = 1; i <= 18; i++) {
-        const div = document.createElement("div");
-        div.id = `step-cell-${i}`;
-        div.className = `step-cell rounded-lg py-1.5 text-center text-xs font-extrabold border opacity-45 ${STEP_COLORS[i - 1]}`;
-        div.textContent = `${i}`;
-        grid.appendChild(div);
+    function getSmallSchoolConfig(A) {
+      const pop = Math.max(1, Number(A) || 1);
+      const floor300 = Math.max(1, Number(document.getElementById("floor300").value) || 200);
+      const floor60 = Math.max(1, Number(document.getElementById("floor60").value) || 80);
+
+      const mult300 = Number(document.getElementById("mult300").value) || 0.85;
+      const mult60 = Number(document.getElementById("mult60").value) || 0.60;
+
+      if (pop > 300) {
+        return { tier: "300명 초과 일반", effA: pop, densityMult: 1.0, singleEventCap: false };
       }
+      if (pop > 60) {
+        return { tier: "61~300명 소규모", effA: Math.max(pop, floor300), densityMult: mult300, singleEventCap: false };
+      }
+      return { tier: "60명 이하 극소규모", effA: Math.max(pop, floor60), densityMult: mult60, singleEventCap: true };
     }
 
-    // 숫자 안전 파싱
-    function getNum(id) {
-      const val = parseFloat(document.getElementById(id).value);
-      return isNaN(val) || val < 0 ? 0 : val;
-    }
-
-    // 핵심 계산 엔진
-    function calculateSafetyIndex() {
-      const name = document.getElementById("schoolName").value.trim() || "미지정 학교";
-      const region = document.getElementById("schoolRegion").value.trim() || "공시 데이터 분석 결과";
-
-      const A = Math.max(1, getNum("in_A"));
-      const B = Math.min(100, Math.max(0, getNum("in_B")));
-      const C = getNum("in_C");
-      const selfH = getNum("in_selfH");
-
-      const D = getNum("in_D");
-      const F = getNum("in_F");
-      const G = getNum("in_G");
-      const I = getNum("in_I");
-
-      const E_phys = getNum("in_E_phys");
-      const E_extort = getNum("in_E_extort");
-      const E_sex = getNum("in_E_sex");
-      const E_other = getNum("in_E_other");
-
-      const H_counsel = getNum("in_H_counsel");
-      const H_temp = getNum("in_H_temp");
-      const H_treat = getNum("in_H_treat");
-      const H_class = getNum("in_H_class");
-      const H_other = getNum("in_H_other");
-
-      const jReq = [];
-      const jCmp = [];
-      for (let k = 1; k <= 9; k++) {
-        jReq.push(getNum(`j_req_${k}`));
-        jCmp.push(getNum(`j_cmp_${k}`));
+    function readData() {
+      const hReq = [], hDone = [], jReq = [], jDone = [];
+      for (let i = 0; i < 5; i++) {
+        hReq.push(Math.max(0, Number(document.getElementById(`hReq_${i}`).value) || 0));
+        hDone.push(Math.max(0, Number(document.getElementById(`hDone_${i}`).value) || 0));
       }
-
-      // 가중치 읽기
-      const w_j13 = getNum("w_j13");
-      const w_j4 = getNum("w_j4");
-      const w_j5 = getNum("w_j5");
-      const w_j6 = getNum("w_j6");
-      const w_j7 = getNum("w_j7");
-      const w_j8 = getNum("w_j8");
-      const w_j9 = getNum("w_j9");
-
-      const w_phys = getNum("w_phys");
-      const w_extort = getNum("w_extort");
-      const w_sex = getNum("w_sex");
-      const w_other = getNum("w_other");
-
-      const extDiscount = getNum("w_ext_discount") / 100;
-      const noActDiscount = getNum("w_noact_discount") / 100;
-      const uncompRatio = getNum("w_uncomp_ratio") / 100;
-
-      // ------------------------------------------------
-      // ① 일상 체감·암수율 감점 (최대 15점)
-      // ------------------------------------------------
-      const respondents = A * (B / 100);
-      const responseRatePct = respondents > 0 ? (C / respondents) * 100 : 0;
-      let bFactor = 1.0;
-      if (B < 50) bFactor = 1.3;
-      else if (B < 80) bFactor = 1.15;
-
-      let penDaily = responseRatePct * 2.5 * bFactor;
-      penDaily = Math.min(15, penDaily);
-
-      // ------------------------------------------------
-      // ② 공식 사건 규모·집단성 감점 (최대 20점)
-      // ------------------------------------------------
-      const densityD = (D / A) * 100 * 6.0;
-      const complexBonus = Math.max(0, F - D) * 0.5;
-      const groupBonus = Math.max(0, I - G) * 0.8;
-      let penScale = Math.min(20, densityD + complexBonus + groupBonus);
-
-      // ------------------------------------------------
-      // ③ 죄질·고수위 유형 비중 감점 (최대 25점)
-      // ------------------------------------------------
-      const hasSeverePunish = (jReq[5] + jReq[6] + jReq[7] + jReq[8]) > 0;
-      const effOtherWeight = hasSeverePunish ? Math.max(w_other, 3.0) : w_other;
-      const rawSeverity = (E_phys * w_phys) + (E_extort * w_extort) + (E_sex * w_sex) + (E_other * effOtherWeight);
-      const scaleFactor500 = Math.min(2.2, Math.max(0.55, 500 / A));
-      let penSeverity = Math.min(25, rawSeverity * scaleFactor500);
-
-      // ------------------------------------------------
-      // ④ 처분 강도·실질 피해 타격 감점 (최대 40점)
-      // ------------------------------------------------
-      const jWeights = [w_j13, w_j13, w_j13, w_j4, w_j5, w_j6, w_j7, w_j8, w_j9];
-      let jScore = 0;
-
-      for (let idx = 0; idx < 9; idx++) {
-        const req = jReq[idx];
-        const cmp = Math.min(req, jCmp[idx]);
-        const uncmp = Math.max(0, req - cmp);
-        let effCount = cmp + (uncmp * uncompRatio);
-
-        // 4호(인덱스 3) 동일 가해자 1인 다회 쪼개기 상한 캡 적용
-        if (idx === 3 && I === 1 && effCount > 3) {
-          effCount = 3;
-        }
-        jScore += effCount * jWeights[idx];
+      for (let i = 0; i < 9; i++) {
+        jReq.push(Math.max(0, Number(document.getElementById(`jReq_${i}`).value) || 0));
+        jDone.push(Math.max(0, Number(document.getElementById(`jDone_${i}`).value) || 0));
       }
-
-      const hScore = (H_counsel * 0.8) + (H_other * 1.2) + (H_temp * 2.5) + (H_class * 3.5) + (H_treat * 4.5);
-      let penAction = Math.min(40, jScore + hScore);
-
-      // ------------------------------------------------
-      // ⑤ 행정 착시 & 자정 작용 보정
-      // ------------------------------------------------
-      const totalJReq = jReq.reduce((a, b) => a + b, 0);
-      const totalH = H_counsel + H_temp + H_treat + H_class + H_other;
-
-      let adjustScore = 0;
-      const diagnostics = [];
-
-      // 패턴 A: 타교생(외부) 연루 피해 보정 (G > 0 이고 I == 0, totalJReq == 0)
-      if (G > 0 && I === 0 && totalJReq === 0) {
-        const saved = (penScale + penSeverity + penAction) * extDiscount;
-        adjustScore += saved;
-        diagnostics.push({
-          type: "info",
-          title: "타교생(외부) 연루 피해 사안 감지",
-          desc: `피해자(${G}명)는 있으나 본교 가해자 및 선도조치가 0건입니다. 외부 학교 학생 연루 피해로 판별하여 내부 치안 감점의 ${Math.round(extDiscount * 100)}%(+${saved.toFixed(1)}점)를 감면 보정했습니다.`
-        });
-      }
-
-      // 패턴 B: 조치없음 / 취하 종결 보정 (D > 0 이고 G == 0, I == 0, totalJReq == 0)
-      if (D > 0 && G === 0 && I === 0 && totalJReq === 0) {
-        const saved = (penScale + penSeverity) * noActDiscount;
-        adjustScore += saved;
-        diagnostics.push({
-          type: "info",
-          title: "조치없음 · 심의 취하 종결 패턴 감지",
-          desc: `심의요청(${D}건)은 있으나 최종 인정된 피해·가해 인원 및 선도조치가 0건입니다. '학교폭력 아님' 또는 취하 종결로 해석하여 관련 감점의 ${Math.round(noActDiscount * 100)}%(+${saved.toFixed(1)}점)를 감면했습니다.`
-        });
-      }
-
-      // 패턴 C: 재학생 명부 시차 (totalJReq > 0 인데 G == 0 && I == 0)
-      if (totalJReq > 0 && G === 0 && I === 0) {
-        diagnostics.push({
-          type: "neutral",
-          title: "졸업·전출 등 행정 집계 시차 감지",
-          desc: `선도조치(${totalJReq}건)는 집행되었으나 연루 재학생 인원란이 0명으로 표기되어 있습니다. 졸업·전출 등 학적 변동 시점 차이로 인한 공시 표기 특성입니다.`
-        });
-      }
-
-      // 패턴 D: 다수 가담·집단 연루 경고 (I > G)
-      if (I > G && I >= 3) {
-        diagnostics.push({
-          type: "warn",
-          title: `다수 가담 · 집단 연루 주의 (피해 ${G}명 vs 가해 ${I}명)`,
-          desc: `가해 연루 인원이 피해자보다 ${I - G}명 많습니다. 동조 폭력이나 집단 괴롭힘 성향을 반영해 집단성 가산 감점(+${groupBonus.toFixed(1)}점)이 적용되었습니다.`
-        });
-      }
-
-      // 패턴 E: 동일 가해자 4호(사회봉사) 다회 쪼개기 캡 안내
-      if (I === 1 && jReq[3] > 3) {
-        diagnostics.push({
-          type: "info",
-          title: `4호(사회봉사) 다회 쪼개기 집계 보정 적용`,
-          desc: `가해자 1명에게 4호 처분이 ${jReq[3]}건 입력되어 있습니다. 봉사 일수·회기별 분할 집계 특성을 반영해 최대 3회분 상한 캡을 적용했습니다.`
-        });
-      }
-
-      // 패턴 F: 미완료 중징계 감지
-      const uncompSevere = Math.max(0, (jReq[5] - jCmp[5]) + (jReq[6] - jCmp[6]) + (jReq[7] - jCmp[7]) + (jReq[8] - jCmp[8]));
-      if (uncompSevere > 0) {
-        diagnostics.push({
-          type: "danger",
-          title: `미완료 중징계(6~9호) ${uncompSevere}건 감지`,
-          desc: `6~9호 중징계 요청 건수 중 실시완료가 비어 있습니다. 학기 말 이월, 행정심판·집행정지 또는 처분 전 자퇴·전출 가능성을 시사하며, 의결 자체의 무게를 반영해 ${Math.round(uncompRatio * 100)}% 비중으로 산입했습니다.`
-        });
-      }
-
-      // 패턴 G: 학교장 자체해결(다.H) 자정 작용 vs 과다 누적
-      if (D <= 2 && selfH >= 1 && selfH <= 5) {
-        adjustScore += 1.5;
-        diagnostics.push({
-          type: "good",
-          title: `교내 갈등 조기 흡수 양호 (자체해결 ${selfH}건)`,
-          desc: `공식 학폭위(D=${D}건)를 최소화하면서 경미한 다툼을 학교장 자체해결 선에서 원만히 수습하여 자정 작용 가산점(+1.5점)이 부여되었습니다.`
-        });
-      } else if (selfH >= 6) {
-        const overPen = (selfH - 5) * 0.5;
-        adjustScore -= overPen;
-        diagnostics.push({
-          type: "warn",
-          title: `일상 잔갈등 빈도 누적 (자체해결 ${selfH}건)`,
-          desc: `공식 심의 외에 자체해결 건수가 6건 이상 누적되어 일상적인 교내 마찰 빈도(-${overPen.toFixed(1)}점)가 반영되었습니다.`
-        });
-      }
-
-      // 패턴 H: 초소규모 학교 보정 안내
-      if (A < 400 && (D > 0 || C > 0)) {
-        diagnostics.push({
-          type: "neutral",
-          title: `소규모 학교 밀도 보정 적용 (전교생 ${A}명)`,
-          desc: `전교생 400명 미만 소규모 학교이므로 사건 1건당 체감 밀도가 높게 환산(보정배수 ${scaleFactor500.toFixed(2)}x)되었습니다.`
-        });
-      }
-
-      // 패턴 I: 낮은 실태조사 참여율 경고
-      if (B < 60) {
-        diagnostics.push({
-          type: "warn",
-          title: `실태조사 참여율 저조 (${B.toFixed(1)}%)`,
-          desc: `미응답 학생 비율이 ${(100 - B).toFixed(1)}%로 높아 수면 아래 숨은 갈등(암수율) 가능성을 감안해 일상 체감 감점에 ${bFactor}배 보정계수를 적용했습니다.`
-        });
-      }
-
-      if (diagnostics.length === 0) {
-        diagnostics.push({
-          type: "good",
-          title: "특이 행정 착시 없음 · 표준 산식 적용",
-          desc: "공식 심의, 보호조치, 선도조치 및 실태조사 지표 간 행정적 괴리가 없는 표준 데이터입니다."
-        });
-      }
-
-      // 최종 점수 산출 (0 ~ 100점 클램핑)
-      const totalPenalty = penDaily + penScale + penSeverity + penAction;
-      let rawFinal = 100 - totalPenalty + adjustScore;
-      const finalScore = Math.min(100, Math.max(0, Number(rawFinal.toFixed(1))));
-
-      // 18단계 및 S~E 등급 매핑
-      const stepInfo = mapScoreToStepAndGrade(finalScore);
-
-      lastCalculation = {
-        name, region, A, B, C, D, F, G, I,
-        E_phys, E_extort, E_sex, E_other, selfH,
-        finalScore,
-        ...stepInfo,
-        summaryNote: diagnostics[0].title
+      return {
+        name: document.getElementById("schoolName").value.trim() || "학교명 미입력",
+        region: document.getElementById("regionName").value.trim() || "-",
+        A: Math.max(1, Number(document.getElementById("A").value) || 1),
+        B: Math.min(100, Math.max(0, Number(document.getElementById("B").value) || 0)),
+        C: Math.max(0, Number(document.getElementById("C").value) || 0),
+        D: Math.max(0, Number(document.getElementById("D").value) || 0),
+        F: Math.max(0, Number(document.getElementById("F").value) || 0),
+        selfH: Math.max(0, Number(document.getElementById("selfH").value) || 0),
+        e0: Math.max(0, Number(document.getElementById("e0").value) || 0),
+        e1: Math.max(0, Number(document.getElementById("e1").value) || 0),
+        e2: Math.max(0, Number(document.getElementById("e2").value) || 0),
+        otherType: Math.max(0, Number(document.getElementById("otherType").value) || 0),
+        G: Math.max(0, Number(document.getElementById("G").value) || 0),
+        I: Math.max(0, Number(document.getElementById("I").value) || 0),
+        hReq, hDone, jReq, jDone
       };
-
-      updateDashboardUI({
-        name, region, finalScore,
-        penDaily, penScale, penSeverity, penAction, adjustScore,
-        stepInfo, diagnostics
-      });
     }
 
-    // 점수 -> 18단계 & S~E 등급 변환 함수
-    function mapScoreToStepAndGrade(score) {
-      let step = 1;
-      if (score >= 98.5) step = 1;
-      else if (score >= 96.0) step = 2;
-      else if (score >= 93.0) step = 3;
-      else if (score >= 90.0) step = 4;
-      else if (score >= 87.0) step = 5;
-      else if (score >= 84.5) step = 6;
-      else if (score >= 82.0) step = 7;
-      else if (score >= 78.0) step = 8;
-      else if (score >= 74.0) step = 9;
-      else if (score >= 70.0) step = 10;
-      else if (score >= 64.0) step = 11;
-      else if (score >= 56.0) step = 12;
-      else if (score >= 52.0) step = 13;
-      else if (score >= 46.0) step = 14;
-      else if (score >= 38.0) step = 15;
-      else if (score >= 28.0) step = 16;
-      else if (score >= 16.0) step = 17;
-      else step = 18;
+    function computeModel(d) {
+      const small = getSmallSchoolConfig(d.A);
+      const flags = [];
 
-      let grade = "S", gradeText = "S 등급 · 최상위 평화", zoneText = "1~2단계 · 최상위 평화", badgeClass = "bg-sky-100 text-sky-800 border-sky-200", barClass = "from-sky-400 to-indigo-500";
-
-      if (step <= 2) {
-        grade = "S"; gradeText = "S 등급 · 최상위 평화"; zoneText = "1~2단계 · 최상위 평화";
-        badgeClass = "bg-sky-100 text-sky-800 border-sky-200";
-        barClass = "from-sky-400 to-blue-500";
-      } else if (step <= 4) {
-        grade = "A"; gradeText = "A 등급 · 매우 안정"; zoneText = "3~4단계 · 안정 구간";
-        badgeClass = "bg-blue-100 text-blue-800 border-blue-200";
-        barClass = "from-blue-400 to-teal-500";
-      } else if (step <= 7) {
-        grade = "B"; gradeText = "B 등급 · 무난/보통"; zoneText = "5~7단계 · Normal 구간";
-        badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
-        barClass = "from-teal-400 to-emerald-500";
-      } else if (step <= 10) {
-        grade = "C"; gradeText = "C 등급 · 주의 환기"; zoneText = "8~10단계 · 주의 구간";
-        badgeClass = "bg-amber-100 text-amber-900 border-amber-300";
-        barClass = "from-amber-400 to-orange-500";
-      } else if (step <= 12) {
-        grade = "D"; gradeText = "D 등급 · 본격 주의"; zoneText = "11~12단계 · 본격 주의";
-        badgeClass = "bg-orange-100 text-orange-900 border-orange-300";
-        barClass = "from-orange-500 to-rose-600";
-      } else {
-        grade = "E"; gradeText = "E 등급 · 고위험 경계"; zoneText = "13~18단계 · 데몬~극한";
-        badgeClass = "bg-rose-100 text-rose-900 border-rose-300";
-        barClass = "from-rose-600 to-red-800";
+      if (d.A <= 60) {
+        flags.push(`60명 이하 극소규모 보정 적용: 유효 분모 ${small.effA}명, 밀도 감점 ${small.densityMult.toFixed(2)}배, 단일 사건 과도 폭등 억제`);
+      } else if (d.A <= 300) {
+        flags.push(`300명 이하 소규모 보정 적용: 유효 분모 ${small.effA}명, 밀도 감점 ${small.densityMult.toFixed(2)}배`);
       }
 
-      return { step, grade, gradeText, zoneText, badgeClass, barClass };
-    }
+      const participants = Math.max(1, d.A * (d.B / 100));
+      const victimRatePct = (d.C / participants) * 100;
+      const partFactor = d.A <= 60 ? 1.0 : (d.B >= 80 ? 1.0 : (d.B >= 50 ? 1.15 : 1.3));
+      const rawDed1 = victimRatePct * 2.5 * partFactor * (d.A <= 300 ? small.densityMult : 1.0);
+      const ded1 = Math.min(15, rawDed1);
 
-    // 대시보드 UI 갱신
-    function updateDashboardUI({ name, region, finalScore, penDaily, penScale, penSeverity, penAction, adjustScore, stepInfo, diagnostics }) {
-      document.getElementById("displaySchoolName").textContent = name;
-      document.getElementById("displayRegion").textContent = region;
-      document.getElementById("finalScore").textContent = finalScore.toFixed(1);
+      let densityBase = (d.D / small.effA) * 100 * 6.0 * small.densityMult;
+      if (small.singleEventCap && d.D === 1) {
+        densityBase = Math.min(densityBase, 3.5);
+      }
+      const complexityAdd = Math.max(0, d.F - d.D) * 0.5;
+      const groupAdd = Math.max(0, d.I - d.G) * 0.8;
+      const ded2 = Math.min(20, densityBase + complexityAdd + groupAdd);
 
-      const gradeBadge = document.getElementById("gradeBadge");
-      gradeBadge.textContent = stepInfo.gradeText;
-      gradeBadge.className = `px-3.5 py-1.5 rounded-xl text-sm font-extrabold border shadow-sm ${stepInfo.badgeClass}`;
+      const hasSevereSanction = d.jReq.slice(5).some(v => v > 0);
+      const otherW = hasSevereSanction ? 3.0 : 1.5;
+      const rawSevere = (d.e0 * 2.5) + (d.e1 * 4.0) + (d.e2 * 4.5) + (d.otherType * otherW);
+      const scaleDenom = Math.max(250, small.effA);
+      let ded3 = Math.min(25, rawSevere * (500 / scaleDenom) * small.densityMult);
+      if (small.singleEventCap && (d.D + d.selfH) <= 1 && !hasSevereSanction) {
+        ded3 = Math.min(ded3, 4.0);
+      }
 
-      document.getElementById("levelBadge").innerHTML = `<span>${stepInfo.step}단계</span>`;
-      document.getElementById("levelZoneLabel").textContent = stepInfo.zoneText;
-
-      const progressBar = document.getElementById("scoreProgressBar");
-      progressBar.style.width = `${finalScore}%`;
-      progressBar.className = `h-full bg-gradient-to-r ${stepInfo.barClass} transition-all duration-300`;
-
-      // 18단계 그리드 활성화
-      for (let i = 1; i <= 18; i++) {
-        const cell = document.getElementById(`step-cell-${i}`);
-        if (i === stepInfo.step) {
-          cell.classList.add("active", "opacity-100", "ring-2", "ring-slate-900");
-          cell.classList.remove("opacity-45");
-        } else {
-          cell.classList.remove("active", "opacity-100", "ring-2", "ring-slate-900");
-          cell.classList.add("opacity-45");
+      const jWeights = [0.5, 0.5, 0.5, 1.5, 2.0, 5.0, 7.0, 12.0, 18.0];
+      let jDed = 0;
+      d.jReq.forEach((req, idx) => {
+        const done = Math.min(req, d.jDone[idx]);
+        const pending = Math.max(0, req - done);
+        let unit = (done * 1.0 + pending * 0.7) * jWeights[idx];
+        if (idx === 3 && d.I === 1 && req >= 3) {
+          unit = Math.min(unit, 4.5);
         }
-      }
-
-      // 세부 항목 수치 & 바 갱신
-      document.getElementById("sub_daily").textContent = `-${penDaily.toFixed(1)}점`;
-      document.getElementById("bar_daily").style.width = `${(penDaily / 15) * 100}%`;
-
-      document.getElementById("sub_scale").textContent = `-${penScale.toFixed(1)}점`;
-      document.getElementById("bar_scale").style.width = `${(penScale / 20) * 100}%`;
-
-      document.getElementById("sub_severity").textContent = `-${penSeverity.toFixed(1)}점`;
-      document.getElementById("bar_severity").style.width = `${(penSeverity / 25) * 100}%`;
-
-      document.getElementById("sub_action").textContent = `-${penAction.toFixed(1)}점`;
-      document.getElementById("bar_action").style.width = `${(penAction / 40) * 100}%`;
-
-      const adjEl = document.getElementById("sub_adjust");
-      if (adjustScore > 0) {
-        adjEl.textContent = `+${adjustScore.toFixed(1)}점 (감면/가산)`;
-        adjEl.className = "font-extrabold text-emerald-600";
-      } else if (adjustScore < 0) {
-        adjEl.textContent = `${adjustScore.toFixed(1)}점 (누적 감점)`;
-        adjEl.className = "font-extrabold text-amber-600";
-      } else {
-        adjEl.textContent = `0.0점`;
-        adjEl.className = "font-bold text-slate-500";
-      }
-
-      // 자동 진단 카드 렌더링
-      const diagBox = document.getElementById("diagnosticsContainer");
-      diagBox.innerHTML = "";
-      diagnostics.forEach(item => {
-        let styleMap = {
-          good: "bg-emerald-50 border-emerald-200 text-emerald-900",
-          info: "bg-indigo-50 border-indigo-200 text-indigo-950",
-          neutral: "bg-slate-50 border-slate-200 text-slate-800",
-          warn: "bg-amber-50 border-amber-200 text-amber-950",
-          danger: "bg-rose-50 border-rose-200 text-rose-950"
-        };
-        const card = document.createElement("div");
-        card.className = `p-3 rounded-xl border ${styleMap[item.type] || styleMap.neutral}`;
-        card.innerHTML = `
-          <div class="font-bold mb-0.5">${item.title}</div>
-          <div class="text-[11px] opacity-90 leading-relaxed">${item.desc}</div>
-        `;
-        diagBox.appendChild(card);
+        jDed += unit;
       });
+
+      const hWeights = [0.8, 2.5, 4.5, 3.5, 1.2];
+      let hDed = 0;
+      d.hReq.forEach((req, idx) => {
+        const done = Math.min(req, d.hDone[idx]);
+        const pending = Math.max(0, req - done);
+        hDed += (done * 1.0 + pending * 0.7) * hWeights[idx];
+      });
+      const ded4 = Math.min(40, jDed + hDed);
+
+      let adj2 = ded2, adj3 = ded3, adj4 = ded4;
+      const noSanctionReq = d.jReq.every(v => v === 0);
+
+      if (d.G > 0 && d.I === 0 && noSanctionReq) {
+        adj2 *= 0.4; adj3 *= 0.4; adj4 *= 0.4;
+        flags.push("타교생 연루 피해 패턴 감지 → 교내 내부 치안 감점 60% 감면");
+      }
+      if (d.D > 0 && d.G === 0 && d.I === 0 && noSanctionReq) {
+        adj2 *= 0.2; adj3 *= 0.2;
+        flags.push("심의요청 대비 연루 인원·처분 0건(조치없음/취하 종결) → 감점 80% 감면");
+      }
+      if (d.I > d.G && (d.I - d.G) >= 2) {
+        flags.push(`다수 가담 징후(가해자 ${d.I}명 vs 피해자 ${d.G}명)`);
+      }
+      if (d.jReq.slice(3).some((req, idx) => req > d.jDone[idx + 3])) {
+        flags.push("4호 이상 처분 중 미완료 건 존재(이월·행정심판·학적변동 가능)");
+      }
+      if (d.I === 1 && d.jReq[3] >= 3) {
+        flags.push("4호 다회 분할 카운트 감지 → 상한 캡(4.5점) 적용");
+      }
+
+      let selfAdj = 0;
+      if (d.D <= 2 && d.selfH >= 1 && d.selfH <= 5) {
+        selfAdj = 1.5;
+      } else if (d.selfH > 5) {
+        selfAdj = -((d.selfH - 5) * 0.5);
+      }
+
+      const netAdjustment = (ded2 - adj2) + (ded3 - adj3) + (ded4 - adj4) + selfAdj;
+      const totalDeduction = ded1 + adj2 + adj3 + adj4 - selfAdj;
+      const score = Math.max(0, Math.min(100, Number((100 - totalDeduction).toFixed(1))));
+
+      return {
+        score,
+        level: scoreToLevel(score),
+        grade: scoreToGrade(score),
+        small,
+        ded1, adj2, adj3, adj4, netAdjustment,
+        flags
+      };
     }
 
-    // 프리셋 로드 함수
+    function scoreToLevel(score) {
+      // 1~9단계: 안전·안정 (9개)
+      if (score >= 98.5) return 1;
+      if (score >= 96.0) return 2;
+      if (score >= 93.5) return 3;
+      if (score >= 91.0) return 4;
+      if (score >= 88.5) return 5;
+      if (score >= 86.0) return 6;
+      if (score >= 83.5) return 7;
+      if (score >= 81.0) return 8;
+      if (score >= 78.5) return 9;
+
+      // 10단계: 정중앙 기준 (1개)
+      if (score >= 75.0) return 10;
+
+      // 11~19단계: 주의·위험 (9개)
+      if (score >= 71.0) return 11;
+      if (score >= 67.0) return 12;
+      if (score >= 63.0) return 13;
+      if (score >= 59.0) return 14;
+      if (score >= 54.5) return 15;
+      if (score >= 50.0) return 16;
+      if (score >= 44.0) return 17;
+      if (score >= 38.0) return 18;
+      return 19;
+    }
+
+    function scoreToGrade(score) {
+      if (score >= 96) return "S";
+      if (score >= 90) return "A";
+      if (score >= 82) return "B";
+      if (score >= 70) return "C";
+      if (score >= 55) return "D";
+      return "E";
+    }
+
+    function recalc() {
+      const d = readData();
+      const r = computeModel(d);
+
+      document.getElementById("outScore").textContent = `${r.score.toFixed(1)}점`;
+      document.getElementById("outLevel").textContent = `${r.level}단계`;
+      document.getElementById("outGrade").textContent = `${r.grade}등급`;
+      document.getElementById("outSmallRule").textContent = r.small.tier;
+      document.getElementById("outSummaryMeta").textContent =
+        `유효 분모 A_eff: ${r.small.effA}명 · 밀도 배율: ${r.small.densityMult.toFixed(2)}x`;
+
+      document.getElementById("ded1Text").textContent = `-${r.ded1.toFixed(1)}점`;
+      document.getElementById("ded2Text").textContent = `-${r.adj2.toFixed(1)}점`;
+      document.getElementById("ded3Text").textContent = `-${r.adj3.toFixed(1)}점`;
+      document.getElementById("ded4Text").textContent = `-${r.adj4.toFixed(1)}점`;
+      document.getElementById("adjText").textContent =
+        `${r.netAdjustment >= 0 ? "+" : ""}${r.netAdjustment.toFixed(1)}점`;
+
+      const ul = document.getElementById("outFlags");
+      if (r.flags.length === 0) {
+        ul.innerHTML = "<li>특이 통계 경고 없음 — 표준 지표 흐름</li>";
+      } else {
+        ul.innerHTML = r.flags.map(f => `<li>${f}</li>`).join("");
+      }
+    }
+
     function loadPreset(key) {
-      if (!key || !PRESETS[key]) return;
       const p = PRESETS[key];
+      if (!p) return;
       document.getElementById("schoolName").value = p.name;
-      document.getElementById("schoolRegion").value = p.region;
-      document.getElementById("in_A").value = p.A;
-      document.getElementById("in_B").value = p.B;
-      document.getElementById("in_C").value = p.C;
-      document.getElementById("in_D").value = p.D;
-      document.getElementById("in_E_phys").value = p.E_phys;
-      document.getElementById("in_E_extort").value = p.E_extort;
-      document.getElementById("in_E_sex").value = p.E_sex;
-      document.getElementById("in_E_other").value = p.E_other;
-      document.getElementById("in_F").value = p.F;
-      document.getElementById("in_G").value = p.G;
-      document.getElementById("in_H_counsel").value = p.H_counsel;
-      document.getElementById("in_H_temp").value = p.H_temp;
-      document.getElementById("in_H_treat").value = p.H_treat;
-      document.getElementById("in_H_class").value = p.H_class;
-      document.getElementById("in_H_other").value = p.H_other;
-      document.getElementById("in_I").value = p.I;
-      document.getElementById("in_selfH").value = p.selfH;
+      document.getElementById("regionName").value = p.region;
+      document.getElementById("A").value = p.A;
+      document.getElementById("B").value = p.B;
+      document.getElementById("C").value = p.C;
+      document.getElementById("D").value = p.D;
+      document.getElementById("F").value = p.F;
+      document.getElementById("selfH").value = p.selfH;
+      document.getElementById("e0").value = p.e0;
+      document.getElementById("e1").value = p.e1;
+      document.getElementById("e2").value = p.e2;
+      document.getElementById("otherType").value = p.otherType;
+      document.getElementById("G").value = p.G;
+      document.getElementById("I").value = p.I;
 
-      for (let k = 1; k <= 9; k++) {
-        document.getElementById(`j_req_${k}`).value = p.j_req[k - 1];
-        document.getElementById(`j_cmp_${k}`).value = p.j_cmp[k - 1];
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`hReq_${i}`).value = p.hReq[i];
+        document.getElementById(`hDone_${i}`).value = p.hDone[i];
       }
-
-      calculateSafetyIndex();
-      showToast(`${p.name} 데이터를 불러왔습니다.`);
-    }
-
-    // 입력 폼 초기화
-    function resetAllInputs() {
-      document.getElementById("presetSelect").value = "";
-      document.getElementById("schoolName").value = "";
-      document.getElementById("schoolRegion").value = "";
-      document.getElementById("in_A").value = 600;
-      document.getElementById("in_B").value = 85.0;
-      document.getElementById("in_C").value = 0;
-      document.getElementById("in_D").value = 0;
-      document.getElementById("in_E_phys").value = 0;
-      document.getElementById("in_E_extort").value = 0;
-      document.getElementById("in_E_sex").value = 0;
-      document.getElementById("in_E_other").value = 0;
-      document.getElementById("in_F").value = 0;
-      document.getElementById("in_G").value = 0;
-      document.getElementById("in_H_counsel").value = 0;
-      document.getElementById("in_H_temp").value = 0;
-      document.getElementById("in_H_treat").value = 0;
-      document.getElementById("in_H_class").value = 0;
-      document.getElementById("in_H_other").value = 0;
-      document.getElementById("in_I").value = 0;
-      document.getElementById("in_selfH").value = 0;
-
-      for (let k = 1; k <= 9; k++) {
-        document.getElementById(`j_req_${k}`).value = 0;
-        document.getElementById(`j_cmp_${k}`).value = 0;
+      for (let i = 0; i < 9; i++) {
+        document.getElementById(`jReq_${i}`).value = p.jReq[i];
+        document.getElementById(`jDone_${i}`).value = p.jDone[i];
       }
-
-      calculateSafetyIndex();
-      showToast("모든 입력값이 초기화되었습니다.");
+      recalc();
     }
 
-    // 비교 목록 렌더링
-    function renderCompareTable() {
-      const tbody = document.getElementById("compareTableBody");
-      tbody.innerHTML = "";
-
-      if (savedList.length === 0) {
-        tbody.innerHTML = `
-          <tr id="emptyCompareRow">
-            <td colspan="11" class="py-8 text-center text-slate-400">
-              아직 저장된 학교가 없습니다. 상단 프리셋을 선택하거나 수치를 입력한 뒤 <strong>[현재 결과 비교목록에 저장]</strong>을 눌러주세요.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      savedList.forEach((item, idx) => {
-        const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-50 transition";
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 font-extrabold text-slate-500">${idx + 1}</td>
-          <td class="py-2.5 px-3">
-            <div class="font-bold text-slate-900">${item.name}</div>
-            <div class="text-[11px] text-slate-400">${item.region}</div>
-          </td>
-          <td class="py-2.5 px-3 text-center font-black text-sm text-indigo-700">${item.finalScore.toFixed(1)}점</td>
-          <td class="py-2.5 px-3 text-center">
-            <span class="px-2 py-0.5 rounded-md font-extrabold text-[11px] border ${item.badgeClass}">${item.grade}등급</span>
-          </td>
-          <td class="py-2.5 px-3 text-center font-bold text-slate-800">${item.step}단계</td>
-          <td class="py-2.5 px-3 text-center text-slate-600">${item.A.toLocaleString()}명</td>
-          <td class="py-2.5 px-3 text-center font-semibold text-slate-700">${item.D}건</td>
-          <td class="py-2.5 px-3 text-center font-semibold text-rose-700">${item.E_phys}/${item.E_extort}/${item.E_sex}</td>
-          <td class="py-2.5 px-3 text-center text-slate-700">${item.I}명</td>
-          <td class="py-2.5 px-3 text-slate-600 max-w-xs truncate" title="${item.summaryNote}">${item.summaryNote}</td>
-          <td class="py-2.5 px-3 text-center">
-            <button type="button" onclick="removeSavedItem(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-2 py-1 rounded hover:bg-rose-50">✕</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    function resetForm() {
+      loadPreset("yeouido_girls");
     }
 
-    function removeSavedItem(index) {
-      savedList.splice(index, 1);
-      renderCompareTable();
-      showToast("목록에서 삭제되었습니다.");
+    function resetWeights() {
+      document.getElementById("floor300").value = 200;
+      document.getElementById("floor60").value = 80;
+      document.getElementById("mult300").value = 0.85;
+      document.getElementById("mult60").value = 0.60;
+      recalc();
     }
 
-    // 이벤트 바인딩
-    document.addEventListener("DOMContentLoaded", () => {
-      initStepGrid();
-      calculateSafetyIndex();
-
-      // 모든 입력 필드 실시간 계산 연결
-      document.querySelectorAll(".calc-input, .weight-input, #schoolName, #schoolRegion").forEach(el => {
-        el.addEventListener("input", calculateSafetyIndex);
+    function saveCurrentSchool() {
+      const d = readData();
+      const r = computeModel(d);
+      savedList.push({
+        name: d.name,
+        A: d.A,
+        tier: r.small.tier,
+        score: r.score,
+        level: r.level,
+        grade: r.grade,
+        note: r.flags[0] || "특이사항 없음"
       });
+      renderTable();
+    }
 
-      // 프리셋 변경
-      document.getElementById("presetSelect").addEventListener("change", (e) => {
-        loadPreset(e.target.value);
-      });
+    function sortSaved() {
+      savedList.sort((a, b) => b.score - a.score);
+      renderTable();
+    }
 
-      // 초기화 버튼
-      document.getElementById("resetBtn").addEventListener("click", resetAllInputs);
+    function clearSaved() {
+      savedList = [];
+      renderTable();
+    }
 
-      // 가중치 패널 토글
-      document.getElementById("toggleWeightsBtn").addEventListener("click", () => {
-        document.getElementById("weightsPanel").classList.toggle("hidden");
-      });
+    function renderTable() {
+      const tbody = document.getElementById("compareBody");
+      tbody.innerHTML = savedList.map(item => `
+        <tr>
+          <td><strong>${item.name}</strong></td>
+          <td>${item.A}명</td>
+          <td>${item.tier}</td>
+          <td>${item.score.toFixed(1)}점</td>
+          <td>${item.level}단계</td>
+          <td>${item.grade}</td>
+          <td>${item.note}</td>
+        </tr>
+      `).join("");
+    }
 
-      // 기본 가중치 복원
-      document.getElementById("restoreWeightsBtn").addEventListener("click", () => {
-        document.getElementById("w_j13").value = 0.5;
-        document.getElementById("w_j4").value = 1.5;
-        document.getElementById("w_j5").value = 2.0;
-        document.getElementById("w_j6").value = 5.0;
-        document.getElementById("w_j7").value = 7.0;
-        document.getElementById("w_j8").value = 12.0;
-        document.getElementById("w_j9").value = 18.0;
-        document.getElementById("w_phys").value = 2.5;
-        document.getElementById("w_extort").value = 4.0;
-        document.getElementById("w_sex").value = 4.5;
-        document.getElementById("w_other").value = 1.5;
-        document.getElementById("w_ext_discount").value = 60;
-        document.getElementById("w_noact_discount").value = 80;
-        document.getElementById("w_uncomp_ratio").value = 70;
-        calculateSafetyIndex();
-        showToast("기본 가중치로 복원되었습니다.");
-      });
+    function copyTSV() {
+      if (savedList.length === 0) return;
+      const header = ["학교명", "전교생", "보정구분", "안전지수", "19단계", "등급", "주요 특이사항"].join("\t");
+      const lines = savedList.map(x => [x.name, x.A + "명", x.tier, x.score + "점", x.level + "단계", x.grade, x.note].join("\t"));
+      navigator.clipboard?.writeText([header, ...lines].join("\n"));
+    }
 
-      // 요청 건수 -> 실시완료 일괄 복사
-      document.getElementById("syncCompBtn").addEventListener("click", () => {
-        for (let k = 1; k <= 9; k++) {
-          document.getElementById(`j_cmp_${k}`).value = document.getElementById(`j_req_${k}`).value;
-        }
-        calculateSafetyIndex();
-        showToast("요청 건수를 실시완료에 복사했습니다.");
-      });
-
-      // 비교목록 저장
-      document.getElementById("saveCompareBtn").addEventListener("click", () => {
-        if (!lastCalculation) return;
-        const copyObj = { ...lastCalculation };
-        if (copyObj.name === "미지정 학교") {
-          copyObj.name = `학교 #${savedList.length + 1}`;
-        }
-        savedList.push(copyObj);
-        renderCompareTable();
-        showToast(`'${copyObj.name}' (${copyObj.finalScore.toFixed(1)}점 · ${copyObj.step}단계) 저장 완료!`);
-      });
-
-      // 안전지수 높은순 정렬
-      document.getElementById("sortScoreBtn").addEventListener("click", () => {
-        if (savedList.length < 2) {
-          showToast("정렬할 학교가 2개 이상 필요합니다.", true);
-          return;
-        }
-        savedList.sort((a, b) => b.finalScore - a.finalScore);
-        renderCompareTable();
-        showToast("안전지수 높은순(안전한 순서)으로 정렬했습니다.");
-      });
-
-      // 비교표 클립보드 복사 (execCommand 사용)
-      document.getElementById("copyTableBtn").addEventListener("click", () => {
-        if (savedList.length === 0) {
-          showToast("복사할 데이터가 없습니다.", true);
-          return;
-        }
-        const header = "순위\t학교명\t지역\t안전지수\t등급\t18단계\t전교생\t심의건수\t고수위(신/갈/성)\t가해자수\t진단요약";
-        const rows = savedList.map((item, idx) =>
-          `${idx + 1}\t${item.name}\t${item.region}\t${item.finalScore.toFixed(1)}\t${item.grade}\t${item.step}단계\t${item.A}\t${item.D}\t${item.E_phys}/${item.E_extort}/${item.E_sex}\t${item.I}\t${item.summaryNote}`
-        );
-        const textToCopy = [header, ...rows].join("\n");
-
-        const textarea = document.createElement("textarea");
-        textarea.value = textToCopy;
-        document.body.appendChild(textarea);
-        textarea.select();
-        try {
-          document.execCommand("copy");
-          showToast("비교표가 클립보드에 복사되었습니다. 엑셀·메모장에 붙여넣기 하세요.");
-        } catch (err) {
-          showToast("복사에 실패했습니다.", true);
-        }
-        document.body.removeChild(textarea);
-      });
-
-      // 목록 비우기
-      document.getElementById("clearCompareBtn").addEventListener("click", () => {
-        savedList = [];
-        renderCompareTable();
-        showToast("비교 목록을 비웠습니다.");
-      });
-    });
+    buildDynamicInputs();
+    loadPreset("yeouido_girls");
   </script>
 </body>
 </html>
