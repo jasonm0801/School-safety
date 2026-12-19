@@ -181,7 +181,7 @@
     .lv-tile small {
       font-size: 0.7rem;
       font-weight: 600;
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     .lv-tile.active-lv {
@@ -321,10 +321,11 @@
   <script>
     const H_LABELS = ["심리상담", "일시보호", "치료·요양", "학급교체", "기타보호"];
     const LEVEL_COLORS = [
-      "#7dd3fc", "#06b6d4", "#eab308", "#f97316", "#1d4ed8",
-      "#10b981", "#0ea5e9", "#22c55e", "#a3e635", "#facc15",
-      "#ea580c", "#ef4444", "#dc2626", "#ec4899", "#7e22ce",
-      "#991b1b", "#7c2d12", "#292524", "#09090b"
+      "#7dd3fc", "#38bdf8", "#06b6d4", "#0284c7", "#1d4ed8", // 1~5 안전
+      "#10b981", "#059669", "#22c55e", "#84cc16",           // 6~9 안전
+      "#eab308",                                             // 10 기준
+      "#f97316", "#ef4444", "#dc2626", "#ec4899", "#9333ea", // 11~15 위험
+      "#6b21a8", "#991b1b", "#7c2d12", "#09090b"            // 16~19 위험
     ];
     let savedList = [];
 
@@ -332,7 +333,7 @@
       const wrap = document.getElementById("levelPalette");
       wrap.innerHTML = LEVEL_COLORS.map((hex, idx) => {
         const lv = idx + 1;
-        const isLight = [1, 2, 3, 6, 7, 8, 9, 10].includes(lv);
+        const isLight = [1, 2, 3, 8, 9, 10].includes(lv);
         const activeClass = lv === activeLevel ? "active-lv" : "";
         const tag = lv === 10 ? "기준" : (lv < 10 ? "안전" : "위험");
         return `
