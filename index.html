@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (1·2학기 분리 · 19단계)</title>
+  <title>학교안전지수 계산기 (초·중·고 / 1·2학기 분리 / 음수 허용)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -16,6 +16,8 @@
       --line: #dfe5ee;
       --accent: #1d4ed8;
       --accent-soft: #eff6ff;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -73,6 +75,7 @@
 
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     button.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    button.danger-toggle { background: #7f1d1d; color: #fff; border-color: #7f1d1d; }
     button.small { padding: 6px 10px; font-size: 0.79rem; }
 
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -84,7 +87,7 @@
 
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-    .field input {
+    .field input, .field select {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--line);
@@ -117,7 +120,13 @@
       padding: 14px;
     }
 
+    .score-banner.neg {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+    }
+
     .score-main { font-size: 2rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+    .score-banner.neg .score-main { color: var(--danger); }
 
     .badge {
       display: inline-block;
@@ -129,6 +138,12 @@
       border: 1px solid var(--line);
       margin-right: 6px;
       margin-bottom: 4px;
+    }
+
+    .badge.neg {
+      background: #7f1d1d;
+      color: #fff;
+      border-color: #7f1d1d;
     }
 
     .sem-grid {
@@ -205,18 +220,21 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">가(실태조사) 공통 · 나/다 1·2학기 분리 · 참여율(81.9%/50%) &amp; 괴리 감점 · 19단계(9·1·9)</p>
+      <p class="subtitle">초(79.7%)·중(84.8%)·고(81.9%) · 나/다 1·2학기 분리 · 솜방망이·미완료 감점 · 음수 허용 모드</p>
       <div class="preset-row">
-        <button class="small" onclick="loadPreset('split_demo')">1학기 타교생 → 2학기 교내</button>
-        <button class="small" onclick="loadPreset('volatile_demo')">학기 편차 큼(급악화)</button>
-        <button class="small" onclick="loadPreset('low_part_gap')">저참여(42%) + 괴리 큼</button>
-        <button class="small" onclick="loadPreset('yeouido')">여의도여고 기준</button>
+        <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
+        <button class="small" onclick="loadPreset('soft_penalty')">고: 솜방망이 + 미완료</button>
+        <button class="small" onclick="loadPreset('extreme_neg')">고: 음수(붕괴) 사례</button>
+        <button class="small" onclick="loadPreset('low_part_gap')">중: 저참여(42%) + 괴리</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>결과 요약</h2>
-      <div class="score-banner">
+      <h2>
+        <span>결과 요약</span>
+        <button type="button" class="small" id="negModeBtn" onclick="toggleNegativeMode()">0~100 클램프 모드</button>
+      </h2>
+      <div class="score-banner" id="scoreBanner">
         <div>
           <div class="score-main" id="outScore">0.0점</div>
           <div style="margin-top:6px;">
@@ -248,11 +266,19 @@
     <div class="card">
       <h2>기본 정보 및 가(실태조사 — 공통)</h2>
       <div class="grid-3">
+        <div class="field">
+          <label>학교급 (전국 평균 참여율)</label>
+          <select id="schoolType" onchange="recalc()">
+            <option value="elem">초등학교 (79.7%)</option>
+            <option value="mid">중학교 (84.8%)</option>
+            <option value="high" selected>고등학교 (81.9%)</option>
+          </select>
+        </div>
         <div class="field"><label>학교명</label><input type="text" id="schoolName" value="여의도여고" oninput="recalc()" /></div>
         <div class="field"><label>A. 전교생 수(명)</label><input type="number" id="A" min="1" value="445" oninput="recalc()" /></div>
-        <div class="field"><label>B. 실태조사 참여율(% / 전국 81.9)</label><input type="number" id="B" min="0" max="100" step="0.1" value="66.5" oninput="recalc()" /></div>
       </div>
-      <div class="grid-2" style="margin-top:8px;">
+      <div class="grid-3" style="margin-top:8px;">
+        <div class="field"><label id="bLabel">B. 실태조사 참여율(% / 평균 81.9)</label><input type="number" id="B" min="0" max="100" step="0.1" value="66.5" oninput="recalc()" /></div>
         <div class="field"><label>C. 실태조사 피해 응답자(명)</label><input type="number" id="C" min="0" value="3" oninput="recalc()" /></div>
         <div class="field"><label>학기 편차 임계값(점)</label><input type="number" id="diffThreshold" min="1" step="0.5" value="15" oninput="recalc()" /></div>
       </div>
@@ -288,7 +314,7 @@
       <h2>
         <span>학교 비교표</span>
         <span>
-          <button class="small" onclick="sortSaved()">원점수순 정렬</button>
+          <button class="small" onclick="sortSaved()">대표점수순 정렬</button>
           <button class="small" onclick="copyTSV()">TSV 복사</button>
           <button class="small" onclick="clearSaved()">비우기</button>
         </span>
@@ -297,6 +323,7 @@
         <table>
           <thead>
             <tr>
+              <th>학교급</th>
               <th>학교명</th>
               <th>1학기</th>
               <th>2학기</th>
@@ -319,6 +346,12 @@
   </div>
 
   <script>
+    const SCHOOL_AVG = {
+      elem: { label: "초", avg: 79.7 },
+      mid:  { label: "중", avg: 84.8 },
+      high: { label: "고", avg: 81.9 }
+    };
+
     const H_LABELS = ["심리상담", "일시보호", "치료·요양", "학급교체", "기타보호"];
     const LEVEL_COLORS = [
       "#7dd3fc", "#38bdf8", "#06b6d4", "#0284c7", "#1d4ed8", // 1~5 안전
@@ -327,7 +360,18 @@
       "#f97316", "#ef4444", "#dc2626", "#ec4899", "#9333ea", // 11~15 위험
       "#6b21a8", "#991b1b", "#7c2d12", "#09090b"            // 16~19 위험
     ];
+
+    let allowNegative = false;
     let savedList = [];
+
+    function toggleNegativeMode() {
+      allowNegative = !allowNegative;
+      const btn = document.getElementById("negModeBtn");
+      btn.textContent = allowNegative ? "음수 허용 모드 (ON)" : "0~100 클램프 모드";
+      btn.className = allowNegative ? "small danger-toggle" : "small";
+      recalc();
+      renderTable();
+    }
 
     function renderPalette(activeLevel) {
       const wrap = document.getElementById("levelPalette");
@@ -436,7 +480,7 @@
       const flags = [];
       const participants = Math.max(1, common.A * (common.B / 100));
       const victimRatePct = (common.C / participants) * 100;
-      const partFactor = common.A <= 60 ? 1.0 : (common.B >= 80 ? 1.0 : (common.B >= 50 ? 1.15 : 1.3));
+      const partFactor = common.A <= 60 ? 1.0 : (common.B >= common.natAvg ? 1.0 : (common.B >= 50 ? 1.15 : 1.3));
       const ded1 = Math.min(15, victimRatePct * 2.5 * partFactor * (common.A <= 300 ? small.densityMult : 1.0) * 0.5);
 
       let densityBase = (s.D / small.effA) * 100 * 6.0 * small.densityMult;
@@ -485,12 +529,43 @@
         flags.push(`${semLabel} 4호 이상 미완료 처분 존재`);
       }
 
+      // 보호·선도조치 미완료 현황 및 과다 패널티
+      const hPending = s.hReq.reduce((acc, req, idx) => acc + Math.max(0, req - s.hDone[idx]), 0);
+      const jPending = s.jReq.reduce((acc, req, idx) => acc + Math.max(0, req - s.jDone[idx]), 0);
+      const totalReq = s.hReq.reduce((a, b) => a + b, 0) + s.jReq.reduce((a, b) => a + b, 0);
+      const totalPending = hPending + jPending;
+
+      if (hPending > 0) {
+        flags.push(`${semLabel} 보호조치 미완료 ${hPending}건 존재`);
+      }
+
+      let pendingPenalty = 0;
+      if (totalReq > 0 && totalPending >= 3 && (totalPending / totalReq) >= 0.3) {
+        pendingPenalty = Number(Math.min(4.0, (totalPending / totalReq) * 5.0).toFixed(1));
+        flags.push(`${semLabel} 조치 미완료 과다(${totalPending}/${totalReq}건) — 집행 공백 → -${pendingPenalty.toFixed(1)}점`);
+      }
+
+      // 솜방망이 처벌(과소 처분 / 보호·처분 비대칭)
+      let softPenalty = 0;
+      const hasSevereType = (s.e0 + s.e1 + s.e2) > 0;
+      const maxJLevel = s.jReq.reduce((max, cnt, idx) => cnt > 0 ? idx + 1 : max, 0);
+      const hasHeavyProtect = (s.hReq[1] + s.hReq[2] + s.hReq[3]) > 0;
+
+      if (hasSevereType && s.I > 0 && maxJLevel > 0 && maxJLevel <= 3) {
+        softPenalty += 1.5;
+        flags.push(`${semLabel} 중대 유형 대비 경징계(1~3호) 집중 — 과소 처분 의심 → -1.5점`);
+      }
+      if (hasHeavyProtect && s.I > 0 && maxJLevel > 0 && maxJLevel <= 3) {
+        softPenalty += 1.0;
+        flags.push(`${semLabel} 강한 보호조치 대비 가해 처분 비대칭(최고 ${maxJLevel}호) → -1.0점`);
+      }
+
       let selfAdj = 0;
       if (s.D <= 2 && s.selfH >= 1 && s.selfH <= 5) selfAdj = 1.5;
       else if (s.selfH > 5) selfAdj = -((s.selfH - 5) * 0.5);
 
-      const rawScore = Number((100 - (ded1 + adj2 + adj3 + adj4 - selfAdj)).toFixed(1));
-      const score = Math.max(0, Math.min(100, rawScore));
+      const rawScore = Number((100 - (ded1 + adj2 + adj3 + adj4 + softPenalty + pendingPenalty - selfAdj)).toFixed(1));
+      const score = allowNegative ? rawScore : Math.max(0, Math.min(100, rawScore));
       return { rawScore, score, flags };
     }
 
@@ -516,23 +591,39 @@
       return 19;
     }
 
-    function scoreToGrade(score) {
-      if (score >= 96) return "S";
-      if (score >= 90) return "A";
-      if (score >= 82) return "B";
-      if (score >= 70) return "C";
-      if (score >= 55) return "D";
+    function formatLevelLabel(rawScore) {
+      const lv = scoreToLevel19(Math.max(0, rawScore));
+      if (!allowNegative || rawScore >= 0) return `${lv}단계`;
+      if (rawScore <= -40) return `19--단계(붕괴)`;
+      return `19-단계(극심화)`;
+    }
+
+    function scoreToGrade(rawScore) {
+      if (rawScore < 0 && allowNegative) return "F";
+      if (rawScore >= 96) return "S";
+      if (rawScore >= 90) return "A";
+      if (rawScore >= 82) return "B";
+      if (rawScore >= 70) return "C";
+      if (rawScore >= 55) return "D";
       return "E";
     }
 
     function evaluateAll() {
+      const typeKey = document.getElementById("schoolType").value || "high";
+      const typeInfo = SCHOOL_AVG[typeKey] || SCHOOL_AVG.high;
+      document.getElementById("bLabel").textContent = `B. 실태조사 참여율(% / ${typeInfo.label} 평균 ${typeInfo.avg})`;
+
       const common = {
+        typeKey,
+        typeLabel: typeInfo.label,
+        natAvg: typeInfo.avg,
         name: document.getElementById("schoolName").value.trim() || "학교명 미입력",
         A: Math.max(1, Number(document.getElementById("A").value) || 1),
         B: Math.min(100, Math.max(0, Number(document.getElementById("B").value) || 0)),
         C: Math.max(0, Number(document.getElementById("C").value) || 0),
         threshold: Math.max(1, Number(document.getElementById("diffThreshold").value) || 15)
       };
+
       const small = getSmallConfig(common.A);
       const d1 = readSem(1);
       const d2 = readSem(2);
@@ -548,18 +639,17 @@
 
       const baseRepRaw = isVolatile ? rawCons : rawAvg;
 
-      // 실태조사 참여율 미달 감점 (전국평균 81.9% 미만 / 50% 미만 심화)
       let dedPart = 0;
       const extraFlags = [];
-      if (common.B < 81.9 && common.B >= 50) {
-        dedPart = Number((((81.9 - common.B) / 31.9) * 3.0).toFixed(1));
-        extraFlags.push(`실태조사 참여율 전국평균(81.9%) 미달(${common.B.toFixed(1)}%) → -${dedPart.toFixed(1)}점`);
+      if (common.B < common.natAvg && common.B >= 50) {
+        const span = Math.max(1, common.natAvg - 50);
+        dedPart = Number((((common.natAvg - common.B) / span) * 3.0).toFixed(1));
+        extraFlags.push(`실태조사 참여율 ${common.typeLabel} 평균(${common.natAvg}%) 미달(${common.B.toFixed(1)}%) → -${dedPart.toFixed(1)}점`);
       } else if (common.B < 50) {
         dedPart = Number((3.0 + ((50 - common.B) / 50) * 5.0).toFixed(1));
         extraFlags.push(`실태조사 참여율 50% 미만(${common.B.toFixed(1)}%) — 신뢰도 저하 심화 → -${dedPart.toFixed(1)}점`);
       }
 
-      // 실태조사(C) vs 연간 공식 학폭위(D1+D2) 괴리 감점
       const totalD = d1.D + d2.D;
       let dedGap = 0;
       if (common.C >= 3 && totalD === 0) {
@@ -567,12 +657,12 @@
         extraFlags.push(`실태조사 피해 응답(${common.C}명) 대비 연간 학폭위 0건 — 괴리 점검 → -3.0점`);
       } else if (common.C >= 5 && totalD < common.C * 0.25) {
         dedGap = 2.0;
-        extraFlags.push(`실태조사 피해 응답(${common.C}명) 대비 학폭위(${totalD}건) 비율 매우 낮음 — 괴리 점검 → -2.0점`);
+        extraFlags.push(`실태조사 피해 응답(${common.C}명) 대비 학폭위(${totalD}건) 비율 낮음 — 괴리 점검 → -2.0점`);
       }
 
       const surveyPen = Number((dedPart + dedGap).toFixed(1));
       const repRaw = Number((baseRepRaw - surveyPen).toFixed(1));
-      const repScore = Math.max(0, Math.min(100, repRaw));
+      const repScore = allowNegative ? repRaw : Math.max(0, Math.min(100, repRaw));
       const overflow = repRaw < 0 ? Number(Math.abs(repRaw).toFixed(1)) : 0;
 
       let trend = "보합";
@@ -583,25 +673,39 @@
 
       const flags = [...extraFlags, ...new Set([...s1.flags, ...s2.flags])];
       if (isVolatile) flags.unshift(`학기 편차 ${Math.abs(diff).toFixed(1)}점(임계 ${common.threshold}점 이상) → 보수적 평균 적용`);
-      if (overflow > 0) flags.unshift(`0점 하회(초과 감점 -${overflow.toFixed(1)}점) — 19단계 최하위권 내 심도 차이 존재`);
+      if (overflow > 0) {
+        flags.unshift(
+          allowNegative
+            ? `음수 허용 모드 활성: 대표점수 ${repRaw.toFixed(1)}점 그대로 반영`
+            : `0점 하회(초과 감점 -${overflow.toFixed(1)}점) — 음수 허용 모드로 전환 시 심도 확인 가능`
+        );
+      }
       if (common.A <= 60) flags.push(`60명 이하 보정(유효분모 ${small.effA}명, 배율 ${small.densityMult.toFixed(2)}x)`);
       else if (common.A <= 300) flags.push(`300명 이하 보정(유효분모 ${small.effA}명, 배율 ${small.densityMult.toFixed(2)}x)`);
 
+      const paletteLevel = scoreToLevel19(Math.max(0, repRaw));
       return {
         common, small, s1, s2, dedPart, dedGap, surveyPen, rawAvg, rawCons, repRaw, repScore,
-        level: scoreToLevel19(repScore),
-        grade: scoreToGrade(repScore),
+        level: paletteLevel,
+        levelLabel: formatLevelLabel(repRaw),
+        grade: scoreToGrade(repRaw),
         trend, flags
       };
     }
 
     function recalc() {
       const r = evaluateAll();
+      const banner = document.getElementById("scoreBanner");
+      const lvBadge = document.getElementById("outLevel");
+
+      banner.classList.toggle("neg", allowNegative && r.repRaw < 0);
+      lvBadge.classList.toggle("neg", allowNegative && r.repRaw < 0);
+
       document.getElementById("outScore").textContent = `${r.repScore.toFixed(1)}점`;
-      document.getElementById("outLevel").textContent = `${r.level}단계`;
+      lvBadge.textContent = r.levelLabel;
       document.getElementById("outGrade").textContent = `${r.grade}등급`;
       document.getElementById("outTrend").textContent = r.trend;
-      document.getElementById("outSmallRule").textContent = r.small.tier;
+      document.getElementById("outSmallRule").textContent = `${r.common.typeLabel} · ${r.small.tier}`;
       document.getElementById("outMeta").textContent = `원점수(raw): ${r.repRaw.toFixed(1)} · 유효 분모: ${r.small.effA}명`;
 
       document.getElementById("s1Text").textContent = `${r.s1.score.toFixed(1)}점 (raw ${r.s1.rawScore.toFixed(1)})`;
@@ -635,38 +739,42 @@
 
     function loadPreset(key) {
       if (key === "split_demo") {
+        document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "수명고(사례)";
         document.getElementById("A").value = 546; document.getElementById("B").value = 78; document.getElementById("C").value = 3;
         setSemValues(1, { D: 2, F: 2, selfH: 1, e2: 2, G: 2, I: 0 });
         setSemValues(2, { D: 2, F: 2, selfH: 1, e0: 2, G: 1, I: 2, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
-      } else if (key === "volatile_demo") {
-        document.getElementById("schoolName").value = "급변동고(사례)";
-        document.getElementById("A").value = 690; document.getElementById("B").value = 72; document.getElementById("C").value = 4;
-        setSemValues(1, { D: 0, F: 0, selfH: 2 });
-        setSemValues(2, { D: 7, F: 7, selfH: 0, e0: 5, e2: 2, G: 4, I: 7, jReq: [2,2,2,2,2,2,1,0,1], jDone: [2,2,2,1,1,0,0,0,1] });
-      } else if (key === "low_part_gap") {
-        document.getElementById("schoolName").value = "저참여·괴리고(사례)";
+      } else if (key === "soft_penalty") {
+        document.getElementById("schoolType").value = "high";
+        document.getElementById("schoolName").value = "솜방망이·미완료고";
+        document.getElementById("A").value = 600; document.getElementById("B").value = 82.0; document.getElementById("C").value = 2;
+        setSemValues(1, { D: 2, F: 2, selfH: 0, e0: 2, e2: 1, G: 2, I: 2, hReq: [2,1,1,0,0], hDone: [0,0,1,0,0], jReq: [2,2,0,0,0,0,0,0,0], jDone: [1,0,0,0,0,0,0,0,0] });
+        setSemValues(2, { D: 0, F: 0, selfH: 1 });
+      } else if (key === "extreme_neg") {
+        document.getElementById("schoolType").value = "high";
+        document.getElementById("schoolName").value = "붕괴사례고";
+        document.getElementById("A").value = 420; document.getElementById("B").value = 38.0; document.getElementById("C").value = 18;
+        setSemValues(1, { D: 9, F: 12, selfH: 0, e0: 6, e1: 3, e2: 3, G: 10, I: 14, hReq: [3,2,2,2,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,3,2,2,2], jDone: [0,0,0,0,0,0,0,0,0] });
+        setSemValues(2, { D: 8, F: 10, selfH: 0, e0: 5, e1: 2, e2: 2, G: 8, I: 12, hReq: [2,2,2,1,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,2,2,1,2], jDone: [0,0,0,0,0,0,0,0,0] });
+      } else {
+        document.getElementById("schoolType").value = "mid";
+        document.getElementById("schoolName").value = "저참여·괴리중";
         document.getElementById("A").value = 520; document.getElementById("B").value = 42.0; document.getElementById("C").value = 8;
         setSemValues(1, { D: 0, F: 0, selfH: 1 });
         setSemValues(2, { D: 0, F: 0, selfH: 0 });
-      } else {
-        document.getElementById("schoolName").value = "여의도여고";
-        document.getElementById("A").value = 445; document.getElementById("B").value = 66.5; document.getElementById("C").value = 3;
-        setSemValues(1, { D: 0, F: 0, selfH: 1 });
-        setSemValues(2, { D: 0, F: 0, selfH: 1 });
       }
       recalc();
     }
 
-    function resetForm() { loadPreset("yeouido"); }
+    function resetForm() { loadPreset("split_demo"); }
 
     function saveCurrentSchool() {
       const r = evaluateAll();
       savedList.push({
+        type: r.common.typeLabel,
         name: r.common.name,
-        s1: r.s1.score,
-        s2: r.s2.score,
-        repScore: r.repScore,
+        s1Raw: r.s1.rawScore,
+        s2Raw: r.s2.rawScore,
         repRaw: r.repRaw,
         level: r.level,
         trend: r.trend,
@@ -682,17 +790,23 @@
 
     function clearSaved() { savedList = []; renderTable(); }
 
+    function fmtScore(val) {
+      return (allowNegative ? val : Math.max(0, Math.min(100, val))).toFixed(1);
+    }
+
     function renderTable() {
       document.getElementById("compareBody").innerHTML = savedList.map(x => {
         const hex = LEVEL_COLORS[x.level - 1] || "#cbd5e1";
+        const lvText = formatLevelLabel(x.repRaw);
         return `
           <tr>
+            <td>${x.type}</td>
             <td><strong>${x.name}</strong></td>
-            <td>${x.s1.toFixed(1)}</td>
-            <td>${x.s2.toFixed(1)}</td>
-            <td>${x.repScore.toFixed(1)}</td>
+            <td>${fmtScore(x.s1Raw)}</td>
+            <td>${fmtScore(x.s2Raw)}</td>
+            <td>${fmtScore(x.repRaw)}</td>
             <td>${x.repRaw.toFixed(1)}</td>
-            <td><span class="color-dot" style="background:${hex};"></span>${x.level}단계</td>
+            <td><span class="color-dot" style="background:${hex};"></span>${lvText}</td>
             <td>${x.trend}</td>
             <td>${x.note}</td>
           </tr>
@@ -702,8 +816,11 @@
 
     function copyTSV() {
       if (!savedList.length) return;
-      const head = ["학교명", "1학기", "2학기", "대표점수", "원점수", "19단계", "추세", "플래그 요약"].join("\t");
-      const rows = savedList.map(x => [x.name, x.s1, x.s2, x.repScore, x.repRaw, x.level + "단계", x.trend, x.note].join("\t"));
+      const head = ["학교급", "학교명", "1학기", "2학기", "대표점수", "원점수", "19단계", "추세", "플래그 요약"].join("\t");
+      const rows = savedList.map(x => [
+        x.type, x.name, fmtScore(x.s1Raw), fmtScore(x.s2Raw), fmtScore(x.repRaw),
+        x.repRaw.toFixed(1), formatLevelLabel(x.repRaw), x.trend, x.note
+      ].join("\t"));
       navigator.clipboard?.writeText([head, ...rows].join("\n"));
     }
 
