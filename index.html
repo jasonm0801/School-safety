@@ -240,7 +240,7 @@
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
         <button class="small" onclick="loadPreset('soft_penalty')">고: 솜방망이 + 미완료</button>
         <button class="small" onclick="loadPreset('extreme_neg')">고: 음수(붕괴) 사례</button>
-        <button class="small" onclick="loadPreset('low_part_gap')">중: 저참여(42%) + 괴리</button>
+        <button class="small" onclick="loadPreset('low_part_gap')">중: 저참여(42%) + 괴리 참고</button>
       </div>
     </div>
 
@@ -267,7 +267,7 @@
       <div class="sem-grid">
         <div class="sem-box">1학기 지수(나·다)<strong id="s1Text">-</strong></div>
         <div class="sem-box">2학기 지수(나·다)<strong id="s2Text">-</strong></div>
-        <div class="sem-box">참여율·괴리 감점<strong id="surveyPenText">-</strong></div>
+        <div class="sem-box">참여율 감점<strong id="surveyPenText">-</strong></div>
       </div>
 
       <ul class="flag-list" id="outFlags"></ul>
@@ -369,11 +369,11 @@
 
     const H_LABELS = ["심리상담", "일시보호", "치료·요양", "학급교체", "기타보호"];
     const LEVEL_COLORS = [
-      "#7dd3fc", "#38bdf8", "#06b6d4", "#0284c7", "#1d4ed8", // 1~5 안전
-      "#10b981", "#059669", "#22c55e", "#84cc16",           // 6~9 안전
-      "#eab308",                                             // 10 기준
-      "#f97316", "#ef4444", "#dc2626", "#ec4899", "#9333ea", // 11~15 위험
-      "#6b21a8", "#991b1b", "#7c2d12", "#09090b"            // 16~19 위험
+      "#7dd3fc", "#38bdf8", "#06b6d4", "#0284c7", "#1d4ed8",
+      "#10b981", "#059669", "#22c55e", "#84cc16",
+      "#eab308",
+      "#f97316", "#ef4444", "#dc2626", "#ec4899", "#9333ea",
+      "#6b21a8", "#991b1b", "#7c2d12", "#09090b"
     ];
 
     let allowNegative = false;
@@ -582,7 +582,6 @@
         flags.push(`${semLabel} 강한 보호조치 대비 가해 처분 비대칭(최고 ${maxJLevel}호) → -1.0점`);
       }
 
-      // 자체해결 보정(부호 반전 버그 수정: 초과 건수는 감점으로 처리)
       let selfBonus = 0;
       let selfPenalty = 0;
       if (s.D <= 2 && s.selfH >= 1 && s.selfH <= 5) {
@@ -679,16 +678,14 @@
       }
 
       const totalD = d1.D + d2.D;
-      let dedGap = 0;
+      const dedGap = 0;
       if (common.C >= 3 && totalD === 0) {
-        dedGap = 3.0;
-        extraFlags.push(`실태조사 피해 응답(${common.C}명) 대비 연간 학폭위 0건 — 괴리 점검 → -3.0점`);
+        extraFlags.push(`참고: 실태조사 피해 응답(${common.C}명) 대비 연간 학폭위 0건(감점 없음)`);
       } else if (common.C >= 5 && totalD < common.C * 0.25) {
-        dedGap = 2.0;
-        extraFlags.push(`실태조사 피해 응답(${common.C}명) 대비 학폭위(${totalD}건) 비율 낮음 — 괴리 점검 → -2.0점`);
+        extraFlags.push(`참고: 실태조사 피해 응답(${common.C}명) 대비 학폭위(${totalD}건) 비율 낮음(감점 없음)`);
       }
 
-      const surveyPen = Number((dedPart + dedGap).toFixed(1));
+      const surveyPen = dedPart;
       const repRaw = Number((baseRepRaw - surveyPen).toFixed(1));
       const repScore = allowNegative ? repRaw : Math.max(0, Math.min(100, repRaw));
       const overflow = repRaw < 0 ? Number(Math.abs(repRaw).toFixed(1)) : 0;
@@ -738,7 +735,7 @@
 
       document.getElementById("s1Text").textContent = `${r.s1.score.toFixed(1)}점 (raw ${r.s1.rawScore.toFixed(1)})`;
       document.getElementById("s2Text").textContent = `${r.s2.score.toFixed(1)}점 (raw ${r.s2.rawScore.toFixed(1)})`;
-      document.getElementById("surveyPenText").textContent = `-${r.surveyPen.toFixed(1)}점 (참여 -${r.dedPart.toFixed(1)} / 괴리 -${r.dedGap.toFixed(1)})`;
+      document.getElementById("surveyPenText").textContent = `-${r.surveyPen.toFixed(1)}점 (참여율 미달만 반영)`;
 
       const ul = document.getElementById("outFlags");
       ul.innerHTML = r.flags.length ? r.flags.map(f => `<li>${f}</li>`).join("") : "<li>특이 플래그 없음</li>";
@@ -786,7 +783,7 @@
         setSemValues(2, { D: 8, F: 10, selfH: 0, e0: 5, e1: 2, e2: 2, G: 8, I: 12, hReq: [2,2,2,1,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,2,2,1,2], jDone: [0,0,0,0,0,0,0,0,0] });
       } else {
         document.getElementById("schoolType").value = "mid";
-        document.getElementById("schoolName").value = "저참여·괴리중";
+        document.getElementById("schoolName").value = "저참여·괴리참고중";
         document.getElementById("A").value = 520; document.getElementById("B").value = 42.0; document.getElementById("C").value = 8;
         setSemValues(1, { D: 0, F: 0, selfH: 1 });
         setSemValues(2, { D: 0, F: 0, selfH: 0 });
