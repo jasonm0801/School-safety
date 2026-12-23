@@ -108,6 +108,21 @@
     .sub-title { font-size: 0.82rem; font-weight: 700; margin-bottom: 8px; color: #334155; }
     .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 
+    .sem-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
     .score-banner {
       display: flex;
       align-items: center;
@@ -220,7 +235,7 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">초(79.7%)·중(84.8%)·고(81.9%) · 나/다 1·2학기 분리 · 솜방망이·미완료 감점 · 음수 허용 모드</p>
+      <p class="subtitle">초(79.7%)·중(84.8%)·고(81.9%) · 나/다 1·2학기 분리 · 전무(0) 원클릭 · 음수 허용 모드</p>
       <div class="preset-row">
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
         <button class="small" onclick="loadPreset('soft_penalty')">고: 솜방망이 + 미완료</button>
@@ -415,6 +430,10 @@
       }
 
       target.innerHTML = `
+        <div class="sem-toolbar">
+          <span><strong>${sem}학기</strong> 학폭위·조치·자체해결 입력</span>
+          <button type="button" class="small" onclick="clearSemester(${sem})">전무 (전체 0)</button>
+        </div>
         <div class="grid-3">
           <div class="field"><label>D. 공식 학폭위 수</label><input type="number" id="s${sem}_D" min="0" value="0" oninput="recalc()" /></div>
           <div class="field"><label>F. 유형별 합계</label><input type="number" id="s${sem}_F" min="0" value="0" oninput="recalc()" /></div>
@@ -431,6 +450,11 @@
         <div class="sub-box"><div class="sub-title">${sem}학기 보호조치(H)</div><div class="mini-grid">${hHtml}</div></div>
         <div class="sub-box"><div class="sub-title">${sem}학기 선도조치(J, 1~9호)</div><div class="mini-grid">${jHtml}</div></div>
       `;
+    }
+
+    function clearSemester(sem) {
+      setSemValues(sem, {});
+      recalc();
     }
 
     function switchSemTab(sem) {
@@ -529,7 +553,6 @@
         flags.push(`${semLabel} 4호 이상 미완료 처분 존재`);
       }
 
-      // 보호·선도조치 미완료 현황 및 과다 패널티
       const hPending = s.hReq.reduce((acc, req, idx) => acc + Math.max(0, req - s.hDone[idx]), 0);
       const jPending = s.jReq.reduce((acc, req, idx) => acc + Math.max(0, req - s.jDone[idx]), 0);
       const totalReq = s.hReq.reduce((a, b) => a + b, 0) + s.jReq.reduce((a, b) => a + b, 0);
@@ -545,7 +568,6 @@
         flags.push(`${semLabel} 조치 미완료 과다(${totalPending}/${totalReq}건) — 집행 공백 → -${pendingPenalty.toFixed(1)}점`);
       }
 
-      // 솜방망이 처벌(과소 처분 / 보호·처분 비대칭)
       let softPenalty = 0;
       const hasSevereType = (s.e0 + s.e1 + s.e2) > 0;
       const maxJLevel = s.jReq.reduce((max, cnt, idx) => cnt > 0 ? idx + 1 : max, 0);
@@ -560,11 +582,17 @@
         flags.push(`${semLabel} 강한 보호조치 대비 가해 처분 비대칭(최고 ${maxJLevel}호) → -1.0점`);
       }
 
-      let selfAdj = 0;
-      if (s.D <= 2 && s.selfH >= 1 && s.selfH <= 5) selfAdj = 1.5;
-      else if (s.selfH > 5) selfAdj = -((s.selfH - 5) * 0.5);
+      // 자체해결 보정(부호 반전 버그 수정: 초과 건수는 감점으로 처리)
+      let selfBonus = 0;
+      let selfPenalty = 0;
+      if (s.D <= 2 && s.selfH >= 1 && s.selfH <= 5) {
+        selfBonus = 1.5;
+      } else if (s.selfH > 5) {
+        selfPenalty = Number(((s.selfH - 5) * 0.5).toFixed(1));
+        flags.push(`${semLabel} 자체해결 다수(${s.selfH}건) — 잠재 갈등 누적 → -${selfPenalty.toFixed(1)}점`);
+      }
 
-      const rawScore = Number((100 - (ded1 + adj2 + adj3 + adj4 + softPenalty + pendingPenalty - selfAdj)).toFixed(1));
+      const rawScore = Number((100 - (ded1 + adj2 + adj3 + adj4 + softPenalty + pendingPenalty + selfPenalty - selfBonus)).toFixed(1));
       const score = allowNegative ? rawScore : Math.max(0, Math.min(100, rawScore));
       return { rawScore, score, flags };
     }
