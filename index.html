@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (초·중·고 / 1·2학기 분리 / 음수 허용)</title>
+  <title>학교안전지수 계산기 (보호자 특별교육·1/2학기·음수 허용)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -235,12 +235,12 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">초(79.7%)·중(84.8%)·고(81.9%) · 나/다 1·2학기 분리 · 전무(0) 원클릭 · 음수 허용 모드</p>
+      <p class="subtitle">실태조사 세부 · 보호자 특별교육(요/완) · 초/중/고 평균 연동 · 1·2학기 분리 · 전무(0) · 음수 허용</p>
       <div class="preset-row">
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
-        <button class="small" onclick="loadPreset('soft_penalty')">고: 솜방망이 + 미완료</button>
+        <button class="small" onclick="loadPreset('parent_edu_gap')">고: 보호자 특별교육 미이수</button>
+        <button class="small" onclick="loadPreset('survey_risk')">고: 수업시간·무대응 위험</button>
         <button class="small" onclick="loadPreset('extreme_neg')">고: 음수(붕괴) 사례</button>
-        <button class="small" onclick="loadPreset('low_part_gap')">중: 저참여(42%) + 괴리 참고</button>
       </div>
     </div>
 
@@ -267,7 +267,7 @@
       <div class="sem-grid">
         <div class="sem-box">1학기 지수(나·다)<strong id="s1Text">-</strong></div>
         <div class="sem-box">2학기 지수(나·다)<strong id="s2Text">-</strong></div>
-        <div class="sem-box">참여율 감점<strong id="surveyPenText">-</strong></div>
+        <div class="sem-box">실태조사 보정 감점<strong id="surveyPenText">-</strong></div>
       </div>
 
       <ul class="flag-list" id="outFlags"></ul>
@@ -296,6 +296,34 @@
         <div class="field"><label id="bLabel">B. 실태조사 참여율(% / 평균 81.9)</label><input type="number" id="B" min="0" max="100" step="0.1" value="66.5" oninput="recalc()" /></div>
         <div class="field"><label>C. 실태조사 피해 응답자(명)</label><input type="number" id="C" min="0" value="3" oninput="recalc()" /></div>
         <div class="field"><label>학기 편차 임계값(점)</label><input type="number" id="diffThreshold" min="1" step="0.5" value="15" oninput="recalc()" /></div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">가-1. 실태조사 피해 유형(건수 또는 응답 수)</div>
+        <div class="mini-grid">
+          <div class="field"><label>신체폭력(고수위)</label><input type="number" id="sv_e0" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>금품갈취(고수위)</label><input type="number" id="sv_e1" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>성폭력(고수위)</label><input type="number" id="sv_e2" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>언어·따돌림·기타</label><input type="number" id="sv_eOther" min="0" value="0" oninput="recalc()" /></div>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">가-2. 발생 시간(수업시간 비중이 높으면 교권·통제력 저하 신호)</div>
+        <div class="mini-grid">
+          <div class="field"><label>수업시간</label><input type="number" id="sv_tClass" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>쉬는·점심시간</label><input type="number" id="sv_tBreak" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>등하교·방과후·온라인</label><input type="number" id="sv_tOther" min="0" value="0" oninput="recalc()" /></div>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <div class="sub-title">가-3. 피해 대응(아무 조치 안 함이 많으면 신고 장벽·불신·보복 우려 신호)</div>
+        <div class="mini-grid">
+          <div class="field"><label>아무 조치 안 함</label><input type="number" id="sv_rNone" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>교사·학교 신고</label><input type="number" id="sv_rSchool" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>가족·친구·기타 상담</label><input type="number" id="sv_rOther" min="0" value="0" oninput="recalc()" /></div>
+        </div>
       </div>
     </div>
 
@@ -446,6 +474,13 @@
           <div class="field"><label>E. 기타 유형</label><input type="number" id="s${sem}_otherType" min="0" value="0" oninput="recalc()" /></div>
           <div class="field"><label>G. 피해 인원</label><input type="number" id="s${sem}_G" min="0" value="0" oninput="recalc()" /></div>
           <div class="field"><label>I. 가해 인원</label><input type="number" id="s${sem}_I" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field">
+            <label>보호자 특별교육 (요/완)</label>
+            <div style="display:flex; gap:4px;">
+              <input type="number" id="s${sem}_pReq" min="0" value="0" oninput="recalc()" />
+              <input type="number" id="s${sem}_pDone" min="0" value="0" oninput="recalc()" />
+            </div>
+          </div>
         </div>
         <div class="sub-box"><div class="sub-title">${sem}학기 보호조치(H)</div><div class="mini-grid">${hHtml}</div></div>
         <div class="sub-box"><div class="sub-title">${sem}학기 선도조치(J, 1~9호)</div><div class="mini-grid">${jHtml}</div></div>
@@ -496,6 +531,8 @@
         otherType: Math.max(0, Number(document.getElementById(`s${sem}_otherType`).value) || 0),
         G: Math.max(0, Number(document.getElementById(`s${sem}_G`).value) || 0),
         I: Math.max(0, Number(document.getElementById(`s${sem}_I`).value) || 0),
+        pReq: Math.max(0, Number(document.getElementById(`s${sem}_pReq`).value) || 0),
+        pDone: Math.max(0, Number(document.getElementById(`s${sem}_pDone`).value) || 0),
         hReq, hDone, jReq, jDone
       };
     }
@@ -568,6 +605,23 @@
         flags.push(`${semLabel} 조치 미완료 과다(${totalPending}/${totalReq}건) — 집행 공백 → -${pendingPenalty.toFixed(1)}점`);
       }
 
+      // 보호자 특별교육 미이수 플래그 및 소폭 감점
+      const pDoneClamped = Math.min(s.pReq, s.pDone);
+      const pPending = Math.max(0, s.pReq - pDoneClamped);
+      let parentPenalty = 0;
+      if (s.pReq > 0 && s.I === 0) {
+        flags.push(`참고: ${semLabel} 보호자 특별교육 요청(${s.pReq}건) 대비 교내 가해 인원 0명 — 연계 기준 점검`);
+      }
+      if (pPending > 0) {
+        const rate = pDoneClamped / s.pReq;
+        if (pPending >= 2 || rate < 0.5) {
+          parentPenalty = Number(Math.min(1.5, 0.5 + pPending * 0.35 + (rate < 0.5 ? 0.4 : 0)).toFixed(1));
+          flags.push(`${semLabel} 보호자 특별교육 미이수 ${pPending}/${s.pReq}건 — 가정 협력 공백 → -${parentPenalty.toFixed(1)}점`);
+        } else {
+          flags.push(`${semLabel} 보호자 특별교육 미이수 ${pPending}/${s.pReq}건 존재`);
+        }
+      }
+
       let softPenalty = 0;
       const hasSevereType = (s.e0 + s.e1 + s.e2) > 0;
       const maxJLevel = s.jReq.reduce((max, cnt, idx) => cnt > 0 ? idx + 1 : max, 0);
@@ -591,7 +645,9 @@
         flags.push(`${semLabel} 자체해결 다수(${s.selfH}건) — 잠재 갈등 누적 → -${selfPenalty.toFixed(1)}점`);
       }
 
-      const rawScore = Number((100 - (ded1 + adj2 + adj3 + adj4 + softPenalty + pendingPenalty + selfPenalty - selfBonus)).toFixed(1));
+      const rawScore = Number(
+        (100 - (ded1 + adj2 + adj3 + adj4 + softPenalty + pendingPenalty + parentPenalty + selfPenalty - selfBonus)).toFixed(1)
+      );
       const score = allowNegative ? rawScore : Math.max(0, Math.min(100, rawScore));
       return { rawScore, score, flags };
     }
@@ -666,8 +722,9 @@
 
       const baseRepRaw = isVolatile ? rawCons : rawAvg;
 
-      let dedPart = 0;
       const extraFlags = [];
+
+      let dedPart = 0;
       if (common.B < common.natAvg && common.B >= 50) {
         const span = Math.max(1, common.natAvg - 50);
         dedPart = Number((((common.natAvg - common.B) / span) * 3.0).toFixed(1));
@@ -677,15 +734,57 @@
         extraFlags.push(`실태조사 참여율 50% 미만(${common.B.toFixed(1)}%) — 신뢰도 저하 심화 → -${dedPart.toFixed(1)}점`);
       }
 
+      const svE0 = Math.max(0, Number(document.getElementById("sv_e0").value) || 0);
+      const svE1 = Math.max(0, Number(document.getElementById("sv_e1").value) || 0);
+      const svE2 = Math.max(0, Number(document.getElementById("sv_e2").value) || 0);
+      const svEOther = Math.max(0, Number(document.getElementById("sv_eOther").value) || 0);
+      const svTypeScore = svE0 * 1.5 + svE1 * 2.0 + svE2 * 2.5 + svEOther * 0.5;
+      let dedSvType = 0;
+      if (svTypeScore > 0) {
+        dedSvType = Number(Math.min(6.0, svTypeScore * 0.4).toFixed(1));
+        extraFlags.push(`실태조사 유형 수위(고수위 신체${svE0}·금품${svE1}·성${svE2} / 기타${svEOther}) → -${dedSvType.toFixed(1)}점`);
+      }
+
+      const svTClass = Math.max(0, Number(document.getElementById("sv_tClass").value) || 0);
+      const svTBreak = Math.max(0, Number(document.getElementById("sv_tBreak").value) || 0);
+      const svTOther = Math.max(0, Number(document.getElementById("sv_tOther").value) || 0);
+      const svTTotal = svTClass + svTBreak + svTOther;
+      let dedSvTime = 0;
+      if (svTTotal > 0) {
+        const classRatio = (svTClass / svTTotal) * 100;
+        if (classRatio >= 40) {
+          dedSvTime = 3.0;
+          extraFlags.push(`실태조사 수업시간 발생 비중 매우 높음(${classRatio.toFixed(0)}%) — 교권·통제력 저하 신호 → -3.0점`);
+        } else if (classRatio >= 25) {
+          dedSvTime = 1.5;
+          extraFlags.push(`실태조사 수업시간 발생 비중 높음(${classRatio.toFixed(0)}%) — 교권 작동 점검 → -1.5점`);
+        }
+      }
+
+      const svRNone = Math.max(0, Number(document.getElementById("sv_rNone").value) || 0);
+      const svRSchool = Math.max(0, Number(document.getElementById("sv_rSchool").value) || 0);
+      const svROther = Math.max(0, Number(document.getElementById("sv_rOther").value) || 0);
+      const svRTotal = svRNone + svRSchool + svROther;
+      let dedSvResp = 0;
+      if (svRTotal > 0) {
+        const noneRatio = (svRNone / svRTotal) * 100;
+        if (noneRatio >= 50) {
+          dedSvResp = 4.0;
+          extraFlags.push(`실태조사 '아무 조치 안 함' 과다(${noneRatio.toFixed(0)}%) — 신고 장벽·불신·보복 우려 심각 → -4.0점`);
+        } else if (noneRatio >= 30) {
+          dedSvResp = 2.0;
+          extraFlags.push(`실태조사 '아무 조치 안 함' 높음(${noneRatio.toFixed(0)}%) — 신고 회피 분위기 의심 → -2.0점`);
+        }
+      }
+
       const totalD = d1.D + d2.D;
-      const dedGap = 0;
       if (common.C >= 3 && totalD === 0) {
         extraFlags.push(`참고: 실태조사 피해 응답(${common.C}명) 대비 연간 학폭위 0건(감점 없음)`);
       } else if (common.C >= 5 && totalD < common.C * 0.25) {
         extraFlags.push(`참고: 실태조사 피해 응답(${common.C}명) 대비 학폭위(${totalD}건) 비율 낮음(감점 없음)`);
       }
 
-      const surveyPen = dedPart;
+      const surveyPen = Number((dedPart + dedSvType + dedSvTime + dedSvResp).toFixed(1));
       const repRaw = Number((baseRepRaw - surveyPen).toFixed(1));
       const repScore = allowNegative ? repRaw : Math.max(0, Math.min(100, repRaw));
       const overflow = repRaw < 0 ? Number(Math.abs(repRaw).toFixed(1)) : 0;
@@ -710,7 +809,7 @@
 
       const paletteLevel = scoreToLevel19(Math.max(0, repRaw));
       return {
-        common, small, s1, s2, dedPart, dedGap, surveyPen, rawAvg, rawCons, repRaw, repScore,
+        common, small, s1, s2, dedPart, dedSvType, dedSvTime, dedSvResp, surveyPen, rawAvg, rawCons, repRaw, repScore,
         level: paletteLevel,
         levelLabel: formatLevelLabel(repRaw),
         grade: scoreToGrade(repRaw),
@@ -735,11 +834,25 @@
 
       document.getElementById("s1Text").textContent = `${r.s1.score.toFixed(1)}점 (raw ${r.s1.rawScore.toFixed(1)})`;
       document.getElementById("s2Text").textContent = `${r.s2.score.toFixed(1)}점 (raw ${r.s2.rawScore.toFixed(1)})`;
-      document.getElementById("surveyPenText").textContent = `-${r.surveyPen.toFixed(1)}점 (참여율 미달만 반영)`;
+      document.getElementById("surveyPenText").textContent =
+        `-${r.surveyPen.toFixed(1)}점 (참여-${r.dedPart.toFixed(1)}/유형-${r.dedSvType.toFixed(1)}/시간-${r.dedSvTime.toFixed(1)}/대응-${r.dedSvResp.toFixed(1)})`;
 
       const ul = document.getElementById("outFlags");
       ul.innerHTML = r.flags.length ? r.flags.map(f => `<li>${f}</li>`).join("") : "<li>특이 플래그 없음</li>";
       renderPalette(r.level);
+    }
+
+    function setSurveyDetails(obj) {
+      document.getElementById("sv_e0").value = obj.e0 || 0;
+      document.getElementById("sv_e1").value = obj.e1 || 0;
+      document.getElementById("sv_e2").value = obj.e2 || 0;
+      document.getElementById("sv_eOther").value = obj.eOther || 0;
+      document.getElementById("sv_tClass").value = obj.tClass || 0;
+      document.getElementById("sv_tBreak").value = obj.tBreak || 0;
+      document.getElementById("sv_tOther").value = obj.tOther || 0;
+      document.getElementById("sv_rNone").value = obj.rNone || 0;
+      document.getElementById("sv_rSchool").value = obj.rSchool || 0;
+      document.getElementById("sv_rOther").value = obj.rOther || 0;
     }
 
     function setSemValues(sem, obj) {
@@ -752,6 +865,8 @@
       document.getElementById(`s${sem}_otherType`).value = obj.otherType || 0;
       document.getElementById(`s${sem}_G`).value = obj.G || 0;
       document.getElementById(`s${sem}_I`).value = obj.I || 0;
+      document.getElementById(`s${sem}_pReq`).value = obj.pReq || 0;
+      document.getElementById(`s${sem}_pDone`).value = obj.pDone || 0;
       for (let i = 0; i < 5; i++) {
         document.getElementById(`s${sem}_hReq_${i}`).value = (obj.hReq && obj.hReq[i]) || 0;
         document.getElementById(`s${sem}_hDone_${i}`).value = (obj.hDone && obj.hDone[i]) || 0;
@@ -767,26 +882,30 @@
         document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "수명고(사례)";
         document.getElementById("A").value = 546; document.getElementById("B").value = 78; document.getElementById("C").value = 3;
-        setSemValues(1, { D: 2, F: 2, selfH: 1, e2: 2, G: 2, I: 0 });
-        setSemValues(2, { D: 2, F: 2, selfH: 1, e0: 2, G: 1, I: 2, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
-      } else if (key === "soft_penalty") {
+        setSurveyDetails({ e0: 1, eOther: 2, tClass: 0, tBreak: 2, tOther: 1, rNone: 0, rSchool: 2, rOther: 1 });
+        setSemValues(1, { D: 2, F: 2, selfH: 1, e2: 2, G: 2, I: 0, pReq: 1, pDone: 1 });
+        setSemValues(2, { D: 2, F: 2, selfH: 1, e0: 2, G: 1, I: 2, pReq: 2, pDone: 2, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
+      } else if (key === "parent_edu_gap") {
         document.getElementById("schoolType").value = "high";
-        document.getElementById("schoolName").value = "솜방망이·미완료고";
-        document.getElementById("A").value = 600; document.getElementById("B").value = 82.0; document.getElementById("C").value = 2;
-        setSemValues(1, { D: 2, F: 2, selfH: 0, e0: 2, e2: 1, G: 2, I: 2, hReq: [2,1,1,0,0], hDone: [0,0,1,0,0], jReq: [2,2,0,0,0,0,0,0,0], jDone: [1,0,0,0,0,0,0,0,0] });
+        document.getElementById("schoolName").value = "보호자교육미이수고";
+        document.getElementById("A").value = 560; document.getElementById("B").value = 82.0; document.getElementById("C").value = 3;
+        setSurveyDetails({ e0: 1, eOther: 1, tBreak: 2, rSchool: 2, rOther: 1 });
+        setSemValues(1, { D: 2, F: 2, selfH: 0, e0: 2, G: 2, I: 2, pReq: 4, pDone: 1, jReq: [0,0,0,0,0,2,0,0,0], jDone: [0,0,0,0,0,2,0,0,0] });
         setSemValues(2, { D: 0, F: 0, selfH: 1 });
-      } else if (key === "extreme_neg") {
+      } else if (key === "survey_risk") {
+        document.getElementById("schoolType").value = "high";
+        document.getElementById("schoolName").value = "수업시간·무대응고";
+        document.getElementById("A").value = 580; document.getElementById("B").value = 75.0; document.getElementById("C").value = 9;
+        setSurveyDetails({ e0: 3, e1: 2, e2: 1, eOther: 4, tClass: 5, tBreak: 3, tOther: 2, rNone: 6, rSchool: 1, rOther: 2 });
+        setSemValues(1, { D: 1, F: 1, selfH: 1, e0: 1, G: 1, I: 1, jReq: [1,0,0,0,0,0,0,0,0], jDone: [1,0,0,0,0,0,0,0,0] });
+        setSemValues(2, {});
+      } else {
         document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "붕괴사례고";
         document.getElementById("A").value = 420; document.getElementById("B").value = 38.0; document.getElementById("C").value = 18;
-        setSemValues(1, { D: 9, F: 12, selfH: 0, e0: 6, e1: 3, e2: 3, G: 10, I: 14, hReq: [3,2,2,2,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,3,2,2,2], jDone: [0,0,0,0,0,0,0,0,0] });
-        setSemValues(2, { D: 8, F: 10, selfH: 0, e0: 5, e1: 2, e2: 2, G: 8, I: 12, hReq: [2,2,2,1,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,2,2,1,2], jDone: [0,0,0,0,0,0,0,0,0] });
-      } else {
-        document.getElementById("schoolType").value = "mid";
-        document.getElementById("schoolName").value = "저참여·괴리참고중";
-        document.getElementById("A").value = 520; document.getElementById("B").value = 42.0; document.getElementById("C").value = 8;
-        setSemValues(1, { D: 0, F: 0, selfH: 1 });
-        setSemValues(2, { D: 0, F: 0, selfH: 0 });
+        setSurveyDetails({ e0: 6, e1: 3, e2: 3, eOther: 6, tClass: 8, tBreak: 5, tOther: 5, rNone: 12, rSchool: 3, rOther: 3 });
+        setSemValues(1, { D: 9, F: 12, selfH: 0, e0: 6, e1: 3, e2: 3, G: 10, I: 14, pReq: 6, pDone: 0, hReq: [3,2,2,2,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,3,2,2,2], jDone: [0,0,0,0,0,0,0,0,0] });
+        setSemValues(2, { D: 8, F: 10, selfH: 0, e0: 5, e1: 2, e2: 2, G: 8, I: 12, pReq: 5, pDone: 0, hReq: [2,2,2,1,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,2,2,1,2], jDone: [0,0,0,0,0,0,0,0,0] });
       }
       recalc();
     }
