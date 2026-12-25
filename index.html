@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (가-3 %·가-1 정리·학생/학부모 교육)</title>
+  <title>학교안전지수 계산기 (19단계 / 97단계 43·1·53 모드)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -55,12 +55,14 @@
       flex-wrap: wrap;
     }
 
-    .preset-row, .tab-row, .action-bar {
+    .preset-row, .tab-row, .action-bar, .toolbar-right {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 10px;
+      align-items: center;
     }
+
+    .preset-row { margin-top: 10px; }
 
     button {
       border: 1px solid var(--line);
@@ -190,7 +192,7 @@
     th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; white-space: nowrap; }
     .hidden { display: none; }
 
-    .scale-grid {
+    .scale-grid-19 {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 8px;
@@ -208,16 +210,44 @@
       font-size: 0.84rem;
     }
 
-    .lv-tile small {
-      font-size: 0.7rem;
-      font-weight: 600;
-      opacity: 0.92;
+    .lv-tile small { font-size: 0.7rem; font-weight: 600; opacity: 0.92; }
+
+    .scale-grid-97 {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 4px;
     }
 
-    .lv-tile.active-lv {
-      border-color: #0f172a;
-      transform: scale(1.03);
+    @media (max-width: 720px) {
+      .scale-grid-97 { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    }
+
+    .tile-97 {
+      border-radius: 6px;
+      padding: 6px 2px;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+    }
+
+    .active-lv {
+      border-color: #0f172a !important;
+      transform: scale(1.06);
       box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1d4ed8;
+      z-index: 2;
+      position: relative;
+    }
+
+    .palette-info {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
     }
 
     .color-dot {
@@ -235,7 +265,7 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">가-3 무대응 % · 가-1 기타 통합 · 학생/학부모 특별교육 분리 · 초/중/고 연동 · 1·2학기 분리 · 음수 허용</p>
+      <p class="subtitle">가-3 무대응 % · 가-1 기타 통합 · 학생/학부모 특별교육 분리 · 19단계 / 97단계(43·1·53) 모드</p>
       <div class="preset-row">
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
         <button class="small" onclick="loadPreset('edu_gap')">고: 학생/학부모 교육 미이수</button>
@@ -247,7 +277,10 @@
     <div class="card">
       <h2>
         <span>결과 요약</span>
-        <button type="button" class="small" id="negModeBtn" onclick="toggleNegativeMode()">0~100 클램프 모드</button>
+        <span class="toolbar-right">
+          <button type="button" class="small" id="scaleModeBtn" onclick="toggleScaleMode()">19단계 모드</button>
+          <button type="button" class="small" id="negModeBtn" onclick="toggleNegativeMode()">0~100 클램프 모드</button>
+        </span>
       </h2>
       <div class="score-banner" id="scoreBanner">
         <div>
@@ -272,7 +305,7 @@
 
       <ul class="flag-list" id="outFlags"></ul>
 
-      <div class="action-bar">
+      <div class="action-bar" style="margin-top:10px;">
         <button class="primary" onclick="saveCurrentSchool()">비교표에 추가</button>
         <button onclick="resetForm()">초기화</button>
       </div>
@@ -372,7 +405,7 @@
               <th>2학기</th>
               <th>대표점수</th>
               <th>원점수</th>
-              <th>19단계</th>
+              <th>단계</th>
               <th>추세</th>
               <th>플래그 요약</th>
             </tr>
@@ -383,8 +416,13 @@
     </div>
 
     <div class="card">
-      <h2>19단계 색상표 (9·1·9 대칭)</h2>
-      <div class="scale-grid" id="levelPalette"></div>
+      <h2>
+        <span id="paletteTitle">19단계 색상표 (9·1·9 대칭)</span>
+        <button type="button" class="small" onclick="toggleScaleMode()">모드 전환</button>
+      </h2>
+      <div class="scale-grid-19" id="palette19"></div>
+      <div class="scale-grid-97 hidden" id="palette97"></div>
+      <div class="palette-info" id="paletteInfo">칸을 클릭하거나 누르면 구간 기준을 확인할 수 있습니다.</div>
     </div>
   </div>
 
@@ -396,7 +434,7 @@
     };
 
     const H_LABELS = ["심리상담", "일시보호", "치료·요양", "학급교체", "기타보호"];
-    const LEVEL_COLORS = [
+    const LEVEL_COLORS_19 = [
       "#7dd3fc", "#38bdf8", "#06b6d4", "#0284c7", "#1d4ed8",
       "#10b981", "#059669", "#22c55e", "#84cc16",
       "#eab308",
@@ -404,8 +442,66 @@
       "#6b21a8", "#991b1b", "#7c2d12", "#09090b"
     ];
 
+    function lerpColor(hexA, hexB, t) {
+      const a = parseInt(hexA.slice(1), 16);
+      const b = parseInt(hexB.slice(1), 16);
+      const r = Math.round(((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t));
+      const g = Math.round(((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t));
+      const bl = Math.round((a & 255) + (((b & 255) - (a & 255)) * t));
+      return `#${[r, g, bl].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function buildPalette97() {
+      const list = [];
+      for (let lv = 1; lv <= 97; lv++) {
+        let hex, zone, rangeText;
+        if (lv <= 43) {
+          const t = (lv - 1) / 42;
+          if (t < 0.5) hex = lerpColor("#38bdf8", "#10b981", t * 2);
+          else hex = lerpColor("#10b981", "#a3e635", (t - 0.5) * 2);
+          zone = "좋은쪽";
+          const hi = lv === 1 ? 100.0 : (77.0 + ((44 - lv) / 43) * 23.0);
+          const lo = 77.0 + ((43 - lv) / 43) * 23.0;
+          rangeText = `${lo.toFixed(1)}~${hi.toFixed(1)}점`;
+        } else if (lv === 44) {
+          hex = "#eab308";
+          zone = "중간(기준)";
+          rangeText = "75.0~76.9점";
+        } else {
+          const t = (lv - 45) / 52;
+          if (t < 0.5) hex = lerpColor("#f97316", "#dc2626", t * 2);
+          else hex = lerpColor("#dc2626", "#111827", (t - 0.5) * 2);
+          zone = "나쁜쪽";
+          const hi = 75.0 - ((lv - 45) / 53) * 75.0;
+          const lo = lv === 97 ? 0.0 : 75.0 - ((lv - 44) / 53) * 75.0;
+          rangeText = `${Math.max(0, lo).toFixed(1)}~${Math.max(0, hi).toFixed(1)}점`;
+        }
+        const rgb = parseInt(hex.slice(1), 16);
+        const lum = (0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255)) / 255;
+        list.push({ lv, hex, zone, rangeText, textColor: lum > 0.62 ? "#0f172a" : "#ffffff" });
+      }
+      return list;
+    }
+
+    const PALETTE_97 = buildPalette97();
+
+    let use97Scale = false;
     let allowNegative = false;
     let savedList = [];
+
+    function toggleScaleMode() {
+      use97Scale = !use97Scale;
+      const btn = document.getElementById("scaleModeBtn");
+      btn.textContent = use97Scale ? "97단계(43·1·53) 모드" : "19단계 모드";
+      btn.className = use97Scale ? "small active" : "small";
+      document.getElementById("paletteTitle").textContent = use97Scale
+        ? "97단계 색상표 (좋은쪽 43 · 중간 1 · 나쁜쪽 53)"
+        : "19단계 색상표 (9·1·9 대칭)";
+      document.getElementById("palette19").classList.toggle("hidden", use97Scale);
+      document.getElementById("palette97").classList.toggle("hidden", !use97Scale);
+      recalc();
+      renderTable();
+    }
 
     function toggleNegativeMode() {
       allowNegative = !allowNegative;
@@ -416,20 +512,88 @@
       renderTable();
     }
 
-    function renderPalette(activeLevel) {
-      const wrap = document.getElementById("levelPalette");
-      wrap.innerHTML = LEVEL_COLORS.map((hex, idx) => {
+    function scoreToLevel19(score) {
+      if (score >= 98.5) return 1;
+      if (score >= 96.0) return 2;
+      if (score >= 93.5) return 3;
+      if (score >= 91.0) return 4;
+      if (score >= 88.5) return 5;
+      if (score >= 86.0) return 6;
+      if (score >= 83.5) return 7;
+      if (score >= 81.0) return 8;
+      if (score >= 78.5) return 9;
+      if (score >= 75.0) return 10;
+      if (score >= 71.0) return 11;
+      if (score >= 67.0) return 12;
+      if (score >= 63.0) return 13;
+      if (score >= 59.0) return 14;
+      if (score >= 54.5) return 15;
+      if (score >= 50.0) return 16;
+      if (score >= 44.0) return 17;
+      if (score >= 38.0) return 18;
+      return 19;
+    }
+
+    function scoreToLevel97(score) {
+      if (score >= 77.0) {
+        const clamped = Math.min(100, score);
+        const ratio = (100 - clamped) / 23.0;
+        return Math.max(1, Math.min(43, Math.floor(ratio * 43) + 1));
+      }
+      if (score >= 75.0) return 44;
+      const clamped = Math.max(0, score);
+      const ratio = (75.0 - clamped) / 75.0;
+      return Math.max(45, Math.min(97, Math.floor(ratio * 53) + 45));
+    }
+
+    function formatLevelLabel(rawScore) {
+      const base = Math.max(0, rawScore);
+      if (use97Scale) {
+        const lv97 = scoreToLevel97(base);
+        if (!allowNegative || rawScore >= 0) return `${lv97}/97단계`;
+        return rawScore <= -40 ? `97--단계(붕괴)` : `97-단계(극심화)`;
+      }
+      const lv19 = scoreToLevel19(base);
+      if (!allowNegative || rawScore >= 0) return `${lv19}단계`;
+      return rawScore <= -40 ? `19--단계(붕괴)` : `19-단계(극심화)`;
+    }
+
+    function renderPalettes(rawScore) {
+      const base = Math.max(0, rawScore);
+      const active19 = scoreToLevel19(base);
+      const active97 = scoreToLevel97(base);
+
+      document.getElementById("palette19").innerHTML = LEVEL_COLORS_19.map((hex, idx) => {
         const lv = idx + 1;
         const isLight = [1, 2, 3, 8, 9, 10].includes(lv);
-        const activeClass = lv === activeLevel ? "active-lv" : "";
         const tag = lv === 10 ? "기준" : (lv < 10 ? "안전" : "위험");
         return `
-          <div class="lv-tile ${activeClass}" style="background:${hex}; color:${isLight ? "#0f172a" : "#ffffff"};">
-            <span>${lv}단계</span>
-            <small>${tag}</small>
+          <div class="lv-tile ${!use97Scale && lv === active19 ? "active-lv" : ""}"
+               style="background:${hex}; color:${isLight ? "#0f172a" : "#ffffff"};"
+               onclick="showPaletteInfo('19단계 ${lv}단계 (${tag})')">
+            <span>${lv}단계</span><small>${tag}</small>
           </div>
         `;
       }).join("");
+
+      document.getElementById("palette97").innerHTML = PALETTE_97.map(item => `
+        <div class="tile-97 ${use97Scale && item.lv === active97 ? "active-lv" : ""}"
+             style="background:${item.hex}; color:${item.textColor};"
+             onclick="showPaletteInfo('97단계 중 ${item.lv}번 · ${item.zone} · ${item.rangeText}')">
+          ${item.lv}
+        </div>
+      `).join("");
+
+      if (use97Scale) {
+        const cur = PALETTE_97[active97 - 1];
+        showPaletteInfo(`현재 위치: ${active97} / 97단계 (${cur.zone}, ${cur.rangeText})`);
+      } else {
+        showPaletteInfo(`현재 위치: ${active19} / 19단계 (${active19 === 10 ? "기준" : active19 < 10 ? "안전" : "위험"})`);
+      }
+    }
+
+    function showPaletteInfo(msg) {
+      document.getElementById("paletteInfo").textContent = msg;
     }
 
     function buildSemPanel(sem) {
@@ -493,10 +657,7 @@
       `;
     }
 
-    function clearSemester(sem) {
-      setSemValues(sem, {});
-      recalc();
-    }
+    function clearSemester(sem) { setSemValues(sem, {}); recalc(); }
 
     function switchSemTab(sem) {
       document.getElementById("semPanel1").classList.toggle("hidden", sem !== 1);
@@ -548,9 +709,7 @@
       if (req <= 0) return 0;
       const doneClamped = Math.min(req, done);
       const pending = Math.max(0, req - doneClamped);
-      if (checkNoPerp) {
-        flags.push(`참고: ${semLabel} ${roleLabel} 특별교육 요청(${req}건) 대비 교내 가해 인원 0명 — 연계 기준 점검`);
-      }
+      if (checkNoPerp) flags.push(`참고: ${semLabel} ${roleLabel} 특별교육 요청(${req}건) 대비 교내 가해 인원 0명`);
       if (pending <= 0) return 0;
       const rate = doneClamped / req;
       if (pending >= 2 || rate < 0.5) {
@@ -608,26 +767,20 @@
         adj2 *= 0.2; adj3 *= 0.2;
         flags.push(`${semLabel} 조치없음/취하 종결 패턴(감점 80% 감면)`);
       }
-      if (s.I > s.G && (s.I - s.G) >= 2) {
-        flags.push(`${semLabel} 다수 가담 징후(${s.I} vs ${s.G})`);
-      }
-      if (s.jReq.slice(3).some((req, idx) => req > s.jDone[idx + 3])) {
-        flags.push(`${semLabel} 4호 이상 미완료 처분 존재`);
-      }
+      if (s.I > s.G && (s.I - s.G) >= 2) flags.push(`${semLabel} 다수 가담 징후(${s.I} vs ${s.G})`);
+      if (s.jReq.slice(3).some((req, idx) => req > s.jDone[idx + 3])) flags.push(`${semLabel} 4호 이상 미완료 처분 존재`);
 
       const hPending = s.hReq.reduce((acc, req, idx) => acc + Math.max(0, req - s.hDone[idx]), 0);
       const jPending = s.jReq.reduce((acc, req, idx) => acc + Math.max(0, req - s.jDone[idx]), 0);
       const totalReq = s.hReq.reduce((a, b) => a + b, 0) + s.jReq.reduce((a, b) => a + b, 0);
       const totalPending = hPending + jPending;
 
-      if (hPending > 0) {
-        flags.push(`${semLabel} 보호조치 미완료 ${hPending}건 존재`);
-      }
+      if (hPending > 0) flags.push(`${semLabel} 보호조치 미완료 ${hPending}건 존재`);
 
       let pendingPenalty = 0;
       if (totalReq > 0 && totalPending >= 3 && (totalPending / totalReq) >= 0.3) {
         pendingPenalty = Number(Math.min(4.0, (totalPending / totalReq) * 5.0).toFixed(1));
-        flags.push(`${semLabel} 조치 미완료 과다(${totalPending}/${totalReq}건) — 집행 공백 → -${pendingPenalty.toFixed(1)}점`);
+        flags.push(`${semLabel} 조치 미완료 과다(${totalPending}/${totalReq}건) → -${pendingPenalty.toFixed(1)}점`);
       }
 
       const stuPenalty = calcEduPenalty(s.stuReq, s.stuDone, semLabel, "학생", flags, s.I === 0);
@@ -648,13 +801,11 @@
         flags.push(`${semLabel} 강한 보호조치 대비 가해 처분 비대칭(최고 ${maxJLevel}호) → -1.0점`);
       }
 
-      let selfBonus = 0;
-      let selfPenalty = 0;
-      if (s.D <= 2 && s.selfH >= 1 && s.selfH <= 5) {
-        selfBonus = 1.5;
-      } else if (s.selfH > 5) {
+      let selfBonus = 0, selfPenalty = 0;
+      if (s.D <= 2 && s.selfH >= 1 && s.selfH <= 5) selfBonus = 1.5;
+      else if (s.selfH > 5) {
         selfPenalty = Number(((s.selfH - 5) * 0.5).toFixed(1));
-        flags.push(`${semLabel} 자체해결 다수(${s.selfH}건) — 잠재 갈등 누적 → -${selfPenalty.toFixed(1)}점`);
+        flags.push(`${semLabel} 자체해결 다수(${s.selfH}건) → -${selfPenalty.toFixed(1)}점`);
       }
 
       const rawScore = Number(
@@ -662,35 +813,6 @@
       );
       const score = allowNegative ? rawScore : Math.max(0, Math.min(100, rawScore));
       return { rawScore, score, flags };
-    }
-
-    function scoreToLevel19(score) {
-      if (score >= 98.5) return 1;
-      if (score >= 96.0) return 2;
-      if (score >= 93.5) return 3;
-      if (score >= 91.0) return 4;
-      if (score >= 88.5) return 5;
-      if (score >= 86.0) return 6;
-      if (score >= 83.5) return 7;
-      if (score >= 81.0) return 8;
-      if (score >= 78.5) return 9;
-      if (score >= 75.0) return 10;
-      if (score >= 71.0) return 11;
-      if (score >= 67.0) return 12;
-      if (score >= 63.0) return 13;
-      if (score >= 59.0) return 14;
-      if (score >= 54.5) return 15;
-      if (score >= 50.0) return 16;
-      if (score >= 44.0) return 17;
-      if (score >= 38.0) return 18;
-      return 19;
-    }
-
-    function formatLevelLabel(rawScore) {
-      const lv = scoreToLevel19(Math.max(0, rawScore));
-      if (!allowNegative || rawScore >= 0) return `${lv}단계`;
-      if (rawScore <= -40) return `19--단계(붕괴)`;
-      return `19-단계(극심화)`;
     }
 
     function scoreToGrade(rawScore) {
@@ -709,9 +831,7 @@
       document.getElementById("bLabel").textContent = `B. 실태조사 참여율(% / ${typeInfo.label} 평균 ${typeInfo.avg})`;
 
       const common = {
-        typeKey,
-        typeLabel: typeInfo.label,
-        natAvg: typeInfo.avg,
+        typeKey, typeLabel: typeInfo.label, natAvg: typeInfo.avg,
         name: document.getElementById("schoolName").value.trim() || "학교명 미입력",
         A: Math.max(1, Number(document.getElementById("A").value) || 1),
         B: Math.min(100, Math.max(0, Number(document.getElementById("B").value) || 0)),
@@ -720,8 +840,7 @@
       };
 
       const small = getSmallConfig(common.A);
-      const d1 = readSem(1);
-      const d2 = readSem(2);
+      const d1 = readSem(1), d2 = readSem(2);
       const s1 = computeSemester(common, d1, small, "1학기");
       const s2 = computeSemester(common, d2, small, "2학기");
 
@@ -735,63 +854,38 @@
       const baseRepRaw = isVolatile ? rawCons : rawAvg;
       const extraFlags = [];
 
-      // 1) 참여율 미달 감점
       let dedPart = 0;
       if (common.B < common.natAvg && common.B >= 50) {
-        const span = Math.max(1, common.natAvg - 50);
-        dedPart = Number((((common.natAvg - common.B) / span) * 3.0).toFixed(1));
-        extraFlags.push(`실태조사 참여율 ${common.typeLabel} 평균(${common.natAvg}%) 미달(${common.B.toFixed(1)}%) → -${dedPart.toFixed(1)}점`);
+        dedPart = Number((((common.natAvg - common.B) / Math.max(1, common.natAvg - 50)) * 3.0).toFixed(1));
+        extraFlags.push(`참여율 ${common.typeLabel} 평균(${common.natAvg}%) 미달(${common.B.toFixed(1)}%) → -${dedPart.toFixed(1)}점`);
       } else if (common.B < 50) {
         dedPart = Number((3.0 + ((50 - common.B) / 50) * 5.0).toFixed(1));
-        extraFlags.push(`실태조사 참여율 50% 미만(${common.B.toFixed(1)}%) — 신뢰도 저하 심화 → -${dedPart.toFixed(1)}점`);
+        extraFlags.push(`참여율 50% 미만(${common.B.toFixed(1)}%) → -${dedPart.toFixed(1)}점`);
       }
 
-      // 2) 가-1 실태조사 유형 수위(고수위 신체·금품 / 기타)
       const svE0 = Math.max(0, Number(document.getElementById("sv_e0").value) || 0);
       const svE1 = Math.max(0, Number(document.getElementById("sv_e1").value) || 0);
       const svEOther = Math.max(0, Number(document.getElementById("sv_eOther").value) || 0);
       const svTypeScore = svE0 * 1.5 + svE1 * 2.0 + svEOther * 0.6;
-      let dedSvType = 0;
-      if (svTypeScore > 0) {
-        dedSvType = Number(Math.min(6.0, svTypeScore * 0.4).toFixed(1));
-        extraFlags.push(`실태조사 유형 수위(신체${svE0}·금품${svE1}·기타${svEOther}) → -${dedSvType.toFixed(1)}점`);
-      }
+      const dedSvType = svTypeScore > 0 ? Number(Math.min(6.0, svTypeScore * 0.4).toFixed(1)) : 0;
+      if (dedSvType > 0) extraFlags.push(`실태조사 유형 수위 → -${dedSvType.toFixed(1)}점`);
 
-      // 3) 가-2 발생 시간(수업시간 비중)
       const svTClass = Math.max(0, Number(document.getElementById("sv_tClass").value) || 0);
-      const svTBreak = Math.max(0, Number(document.getElementById("sv_tBreak").value) || 0);
-      const svTOther = Math.max(0, Number(document.getElementById("sv_tOther").value) || 0);
-      const svTTotal = svTClass + svTBreak + svTOther;
+      const svTTotal = svTClass + Math.max(0, Number(document.getElementById("sv_tBreak").value) || 0) + Math.max(0, Number(document.getElementById("sv_tOther").value) || 0);
       let dedSvTime = 0;
       if (svTTotal > 0) {
         const classRatio = (svTClass / svTTotal) * 100;
-        if (classRatio >= 40) {
-          dedSvTime = 3.0;
-          extraFlags.push(`수업시간 발생 비중 매우 높음(${classRatio.toFixed(0)}%) — 교권·통제력 저하 → -3.0점`);
-        } else if (classRatio >= 25) {
-          dedSvTime = 1.5;
-          extraFlags.push(`수업시간 발생 비중 높음(${classRatio.toFixed(0)}%) — 교권 점검 → -1.5점`);
-        }
+        if (classRatio >= 40) { dedSvTime = 3.0; extraFlags.push(`수업시간 비중 ${classRatio.toFixed(0)}% → -3.0점`); }
+        else if (classRatio >= 25) { dedSvTime = 1.5; extraFlags.push(`수업시간 비중 ${classRatio.toFixed(0)}% → -1.5점`); }
       }
 
-      // 4) 가-3 피해 대응: 아무에게도 알리지 않음 (%)
       const rNonePct = Math.min(100, Math.max(0, Number(document.getElementById("sv_rNonePct").value) || 0));
       let dedSvResp = 0;
-      if (rNonePct >= 50) {
-        dedSvResp = 4.0;
-        extraFlags.push(`무대응 비중 과다(${rNonePct.toFixed(1)}%) — 신고 장벽·불신·보복 우려 심각 → -4.0점`);
-      } else if (rNonePct >= 30) {
-        dedSvResp = 2.0;
-        extraFlags.push(`무대응 비중 높음(${rNonePct.toFixed(1)}%) — 신고 회피 분위기 의심 → -2.0점`);
-      }
+      if (rNonePct >= 50) { dedSvResp = 4.0; extraFlags.push(`무대응 ${rNonePct.toFixed(1)}% → -4.0점`); }
+      else if (rNonePct >= 30) { dedSvResp = 2.0; extraFlags.push(`무대응 ${rNonePct.toFixed(1)}% → -2.0점`); }
 
-      // 5) 실태조사 vs 학폭위 괴리: 감점 없음(참고만)
       const totalD = d1.D + d2.D;
-      if (common.C >= 3 && totalD === 0) {
-        extraFlags.push(`참고: 실태조사 피해 응답(${common.C}명) 대비 연간 학폭위 0건(감점 없음)`);
-      } else if (common.C >= 5 && totalD < common.C * 0.25) {
-        extraFlags.push(`참고: 실태조사 피해 응답(${common.C}명) 대비 학폭위(${totalD}건) 비율 낮음(감점 없음)`);
-      }
+      if (common.C >= 3 && totalD === 0) extraFlags.push(`참고: 실태조사 피해(${common.C}명) 대비 학폭위 0건(감점 없음)`);
 
       const surveyPen = Number((dedPart + dedSvType + dedSvTime + dedSvResp).toFixed(1));
       const repRaw = Number((baseRepRaw - surveyPen).toFixed(1));
@@ -805,21 +899,11 @@
       else if (diff < -5) trend = "악화 ↘";
 
       const flags = [...extraFlags, ...new Set([...s1.flags, ...s2.flags])];
-      if (isVolatile) flags.unshift(`학기 편차 ${Math.abs(diff).toFixed(1)}점(임계 ${common.threshold}점 이상) → 보수적 평균 적용`);
-      if (overflow > 0) {
-        flags.unshift(
-          allowNegative
-            ? `음수 허용 모드 활성: 대표점수 ${repRaw.toFixed(1)}점 그대로 반영`
-            : `0점 하회(초과 감점 -${overflow.toFixed(1)}점) — 음수 허용 모드로 전환 시 심도 확인 가능`
-        );
-      }
-      if (common.A <= 60) flags.push(`60명 이하 보정(유효분모 ${small.effA}명, 배율 ${small.densityMult.toFixed(2)}x)`);
-      else if (common.A <= 300) flags.push(`300명 이하 보정(유효분모 ${small.effA}명, 배율 ${small.densityMult.toFixed(2)}x)`);
+      if (isVolatile) flags.unshift(`학기 편차 ${Math.abs(diff).toFixed(1)}점 → 보수적 평균 적용`);
+      if (overflow > 0) flags.unshift(allowNegative ? `음수 허용 활성: ${repRaw.toFixed(1)}점` : `0점 하회(-${overflow.toFixed(1)}점)`);
 
-      const paletteLevel = scoreToLevel19(Math.max(0, repRaw));
       return {
-        common, small, s1, s2, dedPart, dedSvType, dedSvTime, dedSvResp, surveyPen, rawAvg, rawCons, repRaw, repScore,
-        level: paletteLevel,
+        common, small, s1, s2, dedPart, dedSvType, dedSvTime, dedSvResp, surveyPen, repRaw, repScore,
         levelLabel: formatLevelLabel(repRaw),
         grade: scoreToGrade(repRaw),
         trend, flags
@@ -846,34 +930,21 @@
       document.getElementById("surveyPenText").textContent =
         `-${r.surveyPen.toFixed(1)}점 (참여-${r.dedPart.toFixed(1)}/유형-${r.dedSvType.toFixed(1)}/시간-${r.dedSvTime.toFixed(1)}/무대응-${r.dedSvResp.toFixed(1)})`;
 
-      const ul = document.getElementById("outFlags");
-      ul.innerHTML = r.flags.length ? r.flags.map(f => `<li>${f}</li>`).join("") : "<li>특이 플래그 없음</li>";
-      renderPalette(r.level);
+      document.getElementById("outFlags").innerHTML = r.flags.length ? r.flags.map(f => `<li>${f}</li>`).join("") : "<li>특이 플래그 없음</li>";
+      renderPalettes(r.repRaw);
     }
 
     function setSurveyDetails(obj) {
-      document.getElementById("sv_e0").value = obj.e0 || 0;
-      document.getElementById("sv_e1").value = obj.e1 || 0;
-      document.getElementById("sv_eOther").value = obj.eOther || 0;
-      document.getElementById("sv_tClass").value = obj.tClass || 0;
-      document.getElementById("sv_tBreak").value = obj.tBreak || 0;
-      document.getElementById("sv_tOther").value = obj.tOther || 0;
-      document.getElementById("sv_rNonePct").value = obj.rNonePct || 0;
+      ["sv_e0", "sv_e1", "sv_eOther", "sv_tClass", "sv_tBreak", "sv_tOther", "sv_rNonePct"].forEach(id => {
+        const key = id.replace("sv_", "");
+        document.getElementById(id).value = obj[key] || 0;
+      });
     }
 
     function setSemValues(sem, obj) {
-      document.getElementById(`s${sem}_D`).value = obj.D || 0;
-      document.getElementById(`s${sem}_F`).value = obj.F || 0;
-      document.getElementById(`s${sem}_selfH`).value = obj.selfH || 0;
-      document.getElementById(`s${sem}_e0`).value = obj.e0 || 0;
-      document.getElementById(`s${sem}_e1`).value = obj.e1 || 0;
-      document.getElementById(`s${sem}_otherType`).value = obj.otherType || 0;
-      document.getElementById(`s${sem}_G`).value = obj.G || 0;
-      document.getElementById(`s${sem}_I`).value = obj.I || 0;
-      document.getElementById(`s${sem}_stuReq`).value = obj.stuReq || 0;
-      document.getElementById(`s${sem}_stuDone`).value = obj.stuDone || 0;
-      document.getElementById(`s${sem}_parReq`).value = obj.parReq || 0;
-      document.getElementById(`s${sem}_parDone`).value = obj.parDone || 0;
+      ["D", "F", "selfH", "e0", "e1", "otherType", "G", "I", "stuReq", "stuDone", "parReq", "parDone"].forEach(k => {
+        document.getElementById(`s${sem}_${k}`).value = obj[k] || 0;
+      });
       for (let i = 0; i < 5; i++) {
         document.getElementById(`s${sem}_hReq_${i}`).value = (obj.hReq && obj.hReq[i]) || 0;
         document.getElementById(`s${sem}_hDone_${i}`).value = (obj.hDone && obj.hDone[i]) || 0;
@@ -890,7 +961,7 @@
         document.getElementById("schoolName").value = "수명고(사례)";
         document.getElementById("A").value = 546; document.getElementById("B").value = 78; document.getElementById("C").value = 3;
         setSurveyDetails({ e0: 1, eOther: 2, tClass: 0, tBreak: 2, tOther: 1, rNonePct: 12.0 });
-        setSemValues(1, { D: 2, F: 2, selfH: 1, otherType: 2, G: 2, I: 0, stuReq: 0, stuDone: 0, parReq: 1, parDone: 1 });
+        setSemValues(1, { D: 2, F: 2, selfH: 1, otherType: 2, G: 2, I: 0, parReq: 1, parDone: 1 });
         setSemValues(2, { D: 2, F: 2, selfH: 1, e0: 2, G: 1, I: 2, stuReq: 1, stuDone: 1, parReq: 1, parDone: 1, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
       } else if (key === "edu_gap") {
         document.getElementById("schoolType").value = "high";
@@ -911,8 +982,8 @@
         document.getElementById("schoolName").value = "붕괴사례고";
         document.getElementById("A").value = 420; document.getElementById("B").value = 38.0; document.getElementById("C").value = 18;
         setSurveyDetails({ e0: 6, e1: 3, eOther: 9, tClass: 8, tBreak: 5, tOther: 5, rNonePct: 75.0 });
-        setSemValues(1, { D: 9, F: 12, selfH: 0, e0: 6, e1: 3, otherType: 3, G: 10, I: 14, stuReq: 5, stuDone: 0, parReq: 6, parDone: 0, hReq: [3,2,2,2,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,3,2,2,2], jDone: [0,0,0,0,0,0,0,0,0] });
-        setSemValues(2, { D: 8, F: 10, selfH: 0, e0: 5, e1: 2, otherType: 2, G: 8, I: 12, stuReq: 4, stuDone: 0, parReq: 5, parDone: 0, hReq: [2,2,2,1,1], hDone: [0,0,0,0,0], jReq: [2,2,2,2,2,2,2,1,2], jDone: [0,0,0,0,0,0,0,0,0] });
+        setSemValues(1, { D: 9, F: 12, e0: 6, e1: 3, otherType: 3, G: 10, I: 14, stuReq: 5, parReq: 6, hReq: [3,2,2,2,1], jReq: [2,2,2,2,2,3,2,2,2] });
+        setSemValues(2, { D: 8, F: 10, e0: 5, e1: 2, otherType: 2, G: 8, I: 12, stuReq: 4, parReq: 5, hReq: [2,2,2,1,1], jReq: [2,2,2,2,2,2,2,1,2] });
       }
       recalc();
     }
@@ -922,52 +993,42 @@
     function saveCurrentSchool() {
       const r = evaluateAll();
       savedList.push({
-        type: r.common.typeLabel,
-        name: r.common.name,
-        s1Raw: r.s1.rawScore,
-        s2Raw: r.s2.rawScore,
-        repRaw: r.repRaw,
-        level: r.level,
-        trend: r.trend,
-        note: r.flags[0] || "특이사항 없음"
+        type: r.common.typeLabel, name: r.common.name,
+        s1Raw: r.s1.rawScore, s2Raw: r.s2.rawScore, repRaw: r.repRaw,
+        trend: r.trend, note: r.flags[0] || "특이사항 없음"
       });
       renderTable();
     }
 
-    function sortSaved() {
-      savedList.sort((a, b) => b.repRaw - a.repRaw);
-      renderTable();
-    }
-
+    function sortSaved() { savedList.sort((a, b) => b.repRaw - a.repRaw); renderTable(); }
     function clearSaved() { savedList = []; renderTable(); }
+    function fmtScore(val) { return (allowNegative ? val : Math.max(0, Math.min(100, val))).toFixed(1); }
 
-    function fmtScore(val) {
-      return (allowNegative ? val : Math.max(0, Math.min(100, val))).toFixed(1);
+    function getColorForRaw(rawScore) {
+      const base = Math.max(0, rawScore);
+      if (use97Scale) return PALETTE_97[scoreToLevel97(base) - 1]?.hex || "#cbd5e1";
+      return LEVEL_COLORS_19[scoreToLevel19(base) - 1] || "#cbd5e1";
     }
 
     function renderTable() {
-      document.getElementById("compareBody").innerHTML = savedList.map(x => {
-        const hex = LEVEL_COLORS[x.level - 1] || "#cbd5e1";
-        const lvText = formatLevelLabel(x.repRaw);
-        return `
-          <tr>
-            <td>${x.type}</td>
-            <td><strong>${x.name}</strong></td>
-            <td>${fmtScore(x.s1Raw)}</td>
-            <td>${fmtScore(x.s2Raw)}</td>
-            <td>${fmtScore(x.repRaw)}</td>
-            <td>${x.repRaw.toFixed(1)}</td>
-            <td><span class="color-dot" style="background:${hex};"></span>${lvText}</td>
-            <td>${x.trend}</td>
-            <td>${x.note}</td>
-          </tr>
-        `;
-      }).join("");
+      document.getElementById("compareBody").innerHTML = savedList.map(x => `
+        <tr>
+          <td>${x.type}</td>
+          <td><strong>${x.name}</strong></td>
+          <td>${fmtScore(x.s1Raw)}</td>
+          <td>${fmtScore(x.s2Raw)}</td>
+          <td>${fmtScore(x.repRaw)}</td>
+          <td>${x.repRaw.toFixed(1)}</td>
+          <td><span class="color-dot" style="background:${getColorForRaw(x.repRaw)};"></span>${formatLevelLabel(x.repRaw)}</td>
+          <td>${x.trend}</td>
+          <td>${x.note}</td>
+        </tr>
+      `).join("");
     }
 
     function copyTSV() {
       if (!savedList.length) return;
-      const head = ["학교급", "학교명", "1학기", "2학기", "대표점수", "원점수", "19단계", "추세", "플래그 요약"].join("\t");
+      const head = ["학교급", "학교명", "1학기", "2학기", "대표점수", "원점수", "단계", "추세", "플래그 요약"].join("\t");
       const rows = savedList.map(x => [
         x.type, x.name, fmtScore(x.s1Raw), fmtScore(x.s2Raw), fmtScore(x.repRaw),
         x.repRaw.toFixed(1), formatLevelLabel(x.repRaw), x.trend, x.note
