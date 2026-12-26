@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (19단계 / 97단계 43·1·53 모드)</title>
+  <title>학교안전지수 계산기 (19단계 / 초확장 101단계)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -190,7 +190,27 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 10px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; white-space: nowrap; }
-    .hidden { display: none; }
+
+    /* display: grid 보다 항상 우선되도록 !important 지정 */
+    .hidden { display: none !important; }
+
+    /* 19단계와 초확장 단계 색상표 사이 넉넉한 여백 */
+    .palette-section {
+      margin-top: 0;
+    }
+
+    .palette-divider {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .palette-subtitle {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 10px;
+    }
 
     .scale-grid-19 {
       display: grid;
@@ -208,28 +228,32 @@
       gap: 2px;
       font-weight: 800;
       font-size: 0.84rem;
+      cursor: pointer;
     }
 
     .lv-tile small { font-size: 0.7rem; font-weight: 600; opacity: 0.92; }
 
-    .scale-grid-97 {
+    .scale-grid-ext {
       display: grid;
-      grid-template-columns: repeat(13, minmax(0, 1fr));
-      gap: 4px;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 5px;
     }
 
     @media (max-width: 720px) {
-      .scale-grid-97 { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+      .scale-grid-ext { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     }
 
-    .tile-97 {
+    .tile-ext {
       border-radius: 6px;
       padding: 6px 2px;
       text-align: center;
-      font-size: 0.68rem;
+      font-size: 0.67rem;
       font-weight: 800;
       border: 1.5px solid transparent;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .active-lv {
@@ -241,7 +265,7 @@
     }
 
     .palette-info {
-      margin-top: 10px;
+      margin-top: 12px;
       font-size: 0.82rem;
       color: var(--muted);
       background: #f8fafc;
@@ -265,7 +289,7 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">가-3 무대응 % · 가-1 기타 통합 · 학생/학부모 특별교육 분리 · 19단계 / 97단계(43·1·53) 모드</p>
+      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계(좋은쪽 47 · 중간 1 · 나쁜쪽 53)</p>
       <div class="preset-row">
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
         <button class="small" onclick="loadPreset('edu_gap')">고: 학생/학부모 교육 미이수</button>
@@ -287,7 +311,7 @@
           <div class="score-main" id="outScore">0.0점</div>
           <div style="margin-top:6px;">
             <span class="badge" id="outLevel">1단계</span>
-            <span class="badge" id="outGrade">S등급</span>
+            <span class="badge" id="outGrade">S+등급</span>
             <span class="badge" id="outTrend">보합</span>
             <span class="badge" id="outSmallRule">300명 초과 일반</span>
           </div>
@@ -405,6 +429,7 @@
               <th>2학기</th>
               <th>대표점수</th>
               <th>원점수</th>
+              <th>등급</th>
               <th>단계</th>
               <th>추세</th>
               <th>플래그 요약</th>
@@ -417,11 +442,22 @@
 
     <div class="card">
       <h2>
-        <span id="paletteTitle">19단계 색상표 (9·1·9 대칭)</span>
+        <span>색상표</span>
         <button type="button" class="small" onclick="toggleScaleMode()">모드 전환</button>
       </h2>
-      <div class="scale-grid-19" id="palette19"></div>
-      <div class="scale-grid-97 hidden" id="palette97"></div>
+
+      <!-- 19단계 영역 -->
+      <div class="palette-section">
+        <div class="palette-subtitle">19단계 색상표 (9·1·9 대칭)</div>
+        <div class="scale-grid-19" id="palette19"></div>
+      </div>
+
+      <!-- 넉넉한 여백 + 점선 구분 -->
+      <div class="palette-divider">
+        <div class="palette-subtitle">초확장 단계 색상표 (좋은쪽 47 · 중간 1 · 나쁜쪽 53 = 총 101단계)</div>
+        <div class="scale-grid-ext" id="paletteExt"></div>
+      </div>
+
       <div class="palette-info" id="paletteInfo">칸을 클릭하거나 누르면 구간 기준을 확인할 수 있습니다.</div>
     </div>
   </div>
@@ -442,6 +478,25 @@
       "#6b21a8", "#991b1b", "#7c2d12", "#09090b"
     ];
 
+    // 초확장 단계 값 정의 (좋은쪽 47개 내림차순: 13 -> 0.25 / 중간: 0 / 나쁜쪽 53개: -1 -> -30)
+    const GOOD_VALUES_ASC = [
+      0.25,0.5,0.75,1,1.25,1.5,1.75,1.875,2,2.25,2.5,2.75,3,3.25,3.5,3.75,
+      4,4.25,4.5,4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,7.25,7.5,7.75,
+      8,8.25,8.5,8.75,9,9.25,9.5,9.75,10,10.5,11,11.5,12,12.5,13
+    ];
+    const BAD_VALUES_DESC = [
+      -1,-2,-3,-3.5,-4,-4.5,-5,-5.5,-5.75,-6,-6.5,-7,-7.5,-8,-8.5,-9,-9.5,
+      -9.75,-9.875,-10,-10.5,-11,-11.5,-11.75,-12,-12.5,-13,-13.5,-14,-14.5,
+      -15,-15.5,-16,-16.5,-17,-17.5,-18,-18.5,-19,-19.5,-20,-20.5,-21,-21.5,
+      -22,-23,-24,-25,-26,-27,-28,-29,-30
+    ];
+
+    const EXT_LEVELS_RAW = [
+      ...[...GOOD_VALUES_ASC].reverse(),
+      0,
+      ...BAD_VALUES_DESC
+    ];
+
     function lerpColor(hexA, hexB, t) {
       const a = parseInt(hexA.slice(1), 16);
       const b = parseInt(hexB.slice(1), 16);
@@ -451,54 +506,61 @@
       return `#${[r, g, bl].map(v => v.toString(16).padStart(2, "0")).join("")}`;
     }
 
-    function buildPalette97() {
-      const list = [];
-      for (let lv = 1; lv <= 97; lv++) {
+    function buildPaletteExt() {
+      const goodLen = GOOD_VALUES_ASC.length; // 47
+      const badLen = BAD_VALUES_DESC.length;  // 53
+      return EXT_LEVELS_RAW.map((val, idx) => {
         let hex, zone, rangeText;
-        if (lv <= 43) {
-          const t = (lv - 1) / 42;
-          if (t < 0.5) hex = lerpColor("#38bdf8", "#10b981", t * 2);
-          else hex = lerpColor("#10b981", "#a3e635", (t - 0.5) * 2);
+        if (val > 0) {
+          const t = idx / Math.max(1, goodLen - 1);
+          hex = t < 0.5
+            ? lerpColor("#38bdf8", "#10b981", t * 2)
+            : lerpColor("#10b981", "#a3e635", (t - 0.5) * 2);
           zone = "좋은쪽";
-          const hi = lv === 1 ? 100.0 : (77.0 + ((44 - lv) / 43) * 23.0);
-          const lo = 77.0 + ((43 - lv) / 43) * 23.0;
+          const hi = idx === 0 ? 100.0 : (77.0 + ((goodLen - idx) / goodLen) * 23.0);
+          const lo = 77.0 + ((goodLen - 1 - idx) / goodLen) * 23.0;
           rangeText = `${lo.toFixed(1)}~${hi.toFixed(1)}점`;
-        } else if (lv === 44) {
+        } else if (val === 0) {
           hex = "#eab308";
           zone = "중간(기준)";
           rangeText = "75.0~76.9점";
         } else {
-          const t = (lv - 45) / 52;
-          if (t < 0.5) hex = lerpColor("#f97316", "#dc2626", t * 2);
-          else hex = lerpColor("#dc2626", "#111827", (t - 0.5) * 2);
+          const badIdx = idx - (goodLen + 1);
+          const t = badIdx / Math.max(1, badLen - 1);
+          hex = t < 0.5
+            ? lerpColor("#f97316", "#dc2626", t * 2)
+            : lerpColor("#dc2626", "#111827", (t - 0.5) * 2);
           zone = "나쁜쪽";
-          const hi = 75.0 - ((lv - 45) / 53) * 75.0;
-          const lo = lv === 97 ? 0.0 : 75.0 - ((lv - 44) / 53) * 75.0;
+          const hi = 75.0 - (badIdx / badLen) * 75.0;
+          const lo = badIdx === badLen - 1 ? 0.0 : 75.0 - ((badIdx + 1) / badLen) * 75.0;
           rangeText = `${Math.max(0, lo).toFixed(1)}~${Math.max(0, hi).toFixed(1)}점`;
         }
         const rgb = parseInt(hex.slice(1), 16);
         const lum = (0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255)) / 255;
-        list.push({ lv, hex, zone, rangeText, textColor: lum > 0.62 ? "#0f172a" : "#ffffff" });
-      }
-      return list;
+        return {
+          idx: idx + 1,
+          val,
+          label: val > 0 ? `+${val}` : `${val}`,
+          hex,
+          zone,
+          rangeText,
+          textColor: lum > 0.62 ? "#0f172a" : "#ffffff"
+        };
+      });
     }
 
-    const PALETTE_97 = buildPalette97();
+    const PALETTE_EXT = buildPaletteExt();
+    const EXT_TOTAL = PALETTE_EXT.length; // 101
 
-    let use97Scale = false;
+    let useExtScale = false;
     let allowNegative = false;
     let savedList = [];
 
     function toggleScaleMode() {
-      use97Scale = !use97Scale;
+      useExtScale = !useExtScale;
       const btn = document.getElementById("scaleModeBtn");
-      btn.textContent = use97Scale ? "97단계(43·1·53) 모드" : "19단계 모드";
-      btn.className = use97Scale ? "small active" : "small";
-      document.getElementById("paletteTitle").textContent = use97Scale
-        ? "97단계 색상표 (좋은쪽 43 · 중간 1 · 나쁜쪽 53)"
-        : "19단계 색상표 (9·1·9 대칭)";
-      document.getElementById("palette19").classList.toggle("hidden", use97Scale);
-      document.getElementById("palette97").classList.toggle("hidden", !use97Scale);
+      btn.textContent = useExtScale ? `초확장(${EXT_TOTAL}단계) 모드` : "19단계 모드";
+      btn.className = useExtScale ? "small active" : "small";
       recalc();
       renderTable();
     }
@@ -534,24 +596,44 @@
       return 19;
     }
 
-    function scoreToLevel97(score) {
+    function scoreToExtItem(score) {
+      const goodLen = GOOD_VALUES_ASC.length;
+      const badLen = BAD_VALUES_DESC.length;
       if (score >= 77.0) {
         const clamped = Math.min(100, score);
         const ratio = (100 - clamped) / 23.0;
-        return Math.max(1, Math.min(43, Math.floor(ratio * 43) + 1));
+        const pos = Math.max(0, Math.min(goodLen - 1, Math.floor(ratio * goodLen)));
+        return PALETTE_EXT[pos];
       }
-      if (score >= 75.0) return 44;
+      if (score >= 75.0) return PALETTE_EXT[goodLen]; // 0
       const clamped = Math.max(0, score);
       const ratio = (75.0 - clamped) / 75.0;
-      return Math.max(45, Math.min(97, Math.floor(ratio * 53) + 45));
+      const badPos = Math.max(0, Math.min(badLen - 1, Math.floor(ratio * badLen)));
+      return PALETTE_EXT[goodLen + 1 + badPos];
+    }
+
+    // 전체 등급: S+, S, A+, A, A-, B+, B, C, D, E, F
+    function scoreToGrade(rawScore) {
+      if (rawScore < 0) return "F";
+      if (rawScore >= 98) return "S+";
+      if (rawScore >= 95) return "S";
+      if (rawScore >= 92) return "A+";
+      if (rawScore >= 88) return "A";
+      if (rawScore >= 85) return "A-";
+      if (rawScore >= 80) return "B+";
+      if (rawScore >= 75) return "B";
+      if (rawScore >= 65) return "C";
+      if (rawScore >= 50) return "D";
+      if (rawScore >= 30) return "E";
+      return "F";
     }
 
     function formatLevelLabel(rawScore) {
       const base = Math.max(0, rawScore);
-      if (use97Scale) {
-        const lv97 = scoreToLevel97(base);
-        if (!allowNegative || rawScore >= 0) return `${lv97}/97단계`;
-        return rawScore <= -40 ? `97--단계(붕괴)` : `97-단계(극심화)`;
+      if (useExtScale) {
+        const item = scoreToExtItem(base);
+        if (!allowNegative || rawScore >= 0) return `${item.label} (${item.idx}/${EXT_TOTAL})`;
+        return rawScore <= -40 ? `-30-- (붕괴)` : `-30- (극심화)`;
       }
       const lv19 = scoreToLevel19(base);
       if (!allowNegative || rawScore >= 0) return `${lv19}단계`;
@@ -561,34 +643,34 @@
     function renderPalettes(rawScore) {
       const base = Math.max(0, rawScore);
       const active19 = scoreToLevel19(base);
-      const active97 = scoreToLevel97(base);
+      const activeExt = scoreToExtItem(base);
 
       document.getElementById("palette19").innerHTML = LEVEL_COLORS_19.map((hex, idx) => {
         const lv = idx + 1;
         const isLight = [1, 2, 3, 8, 9, 10].includes(lv);
         const tag = lv === 10 ? "기준" : (lv < 10 ? "안전" : "위험");
         return `
-          <div class="lv-tile ${!use97Scale && lv === active19 ? "active-lv" : ""}"
+          <div class="lv-tile ${!useExtScale && lv === active19 ? "active-lv" : ""}"
                style="background:${hex}; color:${isLight ? "#0f172a" : "#ffffff"};"
-               onclick="showPaletteInfo('19단계 ${lv}단계 (${tag})')">
+               onclick="showPaletteInfo('19단계 중 ${lv}단계 (${tag})')">
             <span>${lv}단계</span><small>${tag}</small>
           </div>
         `;
       }).join("");
 
-      document.getElementById("palette97").innerHTML = PALETTE_97.map(item => `
-        <div class="tile-97 ${use97Scale && item.lv === active97 ? "active-lv" : ""}"
+      document.getElementById("paletteExt").innerHTML = PALETTE_EXT.map(item => `
+        <div class="tile-ext ${useExtScale && item.idx === activeExt.idx ? "active-lv" : ""}"
              style="background:${item.hex}; color:${item.textColor};"
-             onclick="showPaletteInfo('97단계 중 ${item.lv}번 · ${item.zone} · ${item.rangeText}')">
-          ${item.lv}
+             title="${item.label} (${item.zone}, ${item.rangeText})"
+             onclick="showPaletteInfo('초확장 ${item.label} · ${item.idx}/${EXT_TOTAL}단계 · ${item.zone} · ${item.rangeText}')">
+          ${item.label}
         </div>
       `).join("");
 
-      if (use97Scale) {
-        const cur = PALETTE_97[active97 - 1];
-        showPaletteInfo(`현재 위치: ${active97} / 97단계 (${cur.zone}, ${cur.rangeText})`);
+      if (useExtScale) {
+        showPaletteInfo(`현재 위치(초확장): ${activeExt.label} (${activeExt.idx}/${EXT_TOTAL}단계 · ${activeExt.zone}, ${activeExt.rangeText})`);
       } else {
-        showPaletteInfo(`현재 위치: ${active19} / 19단계 (${active19 === 10 ? "기준" : active19 < 10 ? "안전" : "위험"})`);
+        showPaletteInfo(`현재 위치(19단계): ${active19} / 19단계 (${active19 === 10 ? "기준" : active19 < 10 ? "안전" : "위험"})`);
       }
     }
 
@@ -815,16 +897,6 @@
       return { rawScore, score, flags };
     }
 
-    function scoreToGrade(rawScore) {
-      if (rawScore < 0 && allowNegative) return "F";
-      if (rawScore >= 96) return "S";
-      if (rawScore >= 90) return "A";
-      if (rawScore >= 82) return "B";
-      if (rawScore >= 70) return "C";
-      if (rawScore >= 55) return "D";
-      return "E";
-    }
-
     function evaluateAll() {
       const typeKey = document.getElementById("schoolType").value || "high";
       const typeInfo = SCHOOL_AVG[typeKey] || SCHOOL_AVG.high;
@@ -995,7 +1067,7 @@
       savedList.push({
         type: r.common.typeLabel, name: r.common.name,
         s1Raw: r.s1.rawScore, s2Raw: r.s2.rawScore, repRaw: r.repRaw,
-        trend: r.trend, note: r.flags[0] || "특이사항 없음"
+        grade: r.grade, trend: r.trend, note: r.flags[0] || "특이사항 없음"
       });
       renderTable();
     }
@@ -1006,7 +1078,7 @@
 
     function getColorForRaw(rawScore) {
       const base = Math.max(0, rawScore);
-      if (use97Scale) return PALETTE_97[scoreToLevel97(base) - 1]?.hex || "#cbd5e1";
+      if (useExtScale) return scoreToExtItem(base).hex;
       return LEVEL_COLORS_19[scoreToLevel19(base) - 1] || "#cbd5e1";
     }
 
@@ -1019,6 +1091,7 @@
           <td>${fmtScore(x.s2Raw)}</td>
           <td>${fmtScore(x.repRaw)}</td>
           <td>${x.repRaw.toFixed(1)}</td>
+          <td><strong>${x.grade}</strong></td>
           <td><span class="color-dot" style="background:${getColorForRaw(x.repRaw)};"></span>${formatLevelLabel(x.repRaw)}</td>
           <td>${x.trend}</td>
           <td>${x.note}</td>
@@ -1028,10 +1101,10 @@
 
     function copyTSV() {
       if (!savedList.length) return;
-      const head = ["학교급", "학교명", "1학기", "2학기", "대표점수", "원점수", "단계", "추세", "플래그 요약"].join("\t");
+      const head = ["학교급", "학교명", "1학기", "2학기", "대표점수", "원점수", "등급", "단계", "추세", "플래그 요약"].join("\t");
       const rows = savedList.map(x => [
         x.type, x.name, fmtScore(x.s1Raw), fmtScore(x.s2Raw), fmtScore(x.repRaw),
-        x.repRaw.toFixed(1), formatLevelLabel(x.repRaw), x.trend, x.note
+        x.repRaw.toFixed(1), x.grade, formatLevelLabel(x.repRaw), x.trend, x.note
       ].join("\t"));
       navigator.clipboard?.writeText([head, ...rows].join("\n"));
     }
