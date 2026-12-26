@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (19단계 / 초확장 101단계)</title>
+  <title>학교안전지수 계산기 (학폭위 성폭력 추가·학교알리미 순서)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -191,20 +191,14 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 10px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; white-space: nowrap; }
 
-    /* display: grid 보다 항상 우선되도록 !important 지정 */
     .hidden { display: none !important; }
 
-    /* 19단계와 초확장 단계 색상표 사이 넉넉한 여백 */
-    .palette-section {
-      margin-top: 0;
-    }
-
+    .palette-section { margin-top: 0; }
     .palette-divider {
       margin-top: 24px;
       padding-top: 18px;
       border-top: 1px dashed var(--line);
     }
-
     .palette-subtitle {
       font-size: 0.84rem;
       font-weight: 700;
@@ -289,7 +283,7 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계(좋은쪽 47 · 중간 1 · 나쁜쪽 53)</p>
+      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계 · 학폭위 성폭력 분리 · 학교알리미 순서 반영</p>
       <div class="preset-row">
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
         <button class="small" onclick="loadPreset('edu_gap')">고: 학생/학부모 교육 미이수</button>
@@ -446,13 +440,11 @@
         <button type="button" class="small" onclick="toggleScaleMode()">모드 전환</button>
       </h2>
 
-      <!-- 19단계 영역 -->
       <div class="palette-section">
         <div class="palette-subtitle">19단계 색상표 (9·1·9 대칭)</div>
         <div class="scale-grid-19" id="palette19"></div>
       </div>
 
-      <!-- 넉넉한 여백 + 점선 구분 -->
       <div class="palette-divider">
         <div class="palette-subtitle">초확장 단계 색상표 (좋은쪽 47 · 중간 1 · 나쁜쪽 53 = 총 101단계)</div>
         <div class="scale-grid-ext" id="paletteExt"></div>
@@ -478,7 +470,6 @@
       "#6b21a8", "#991b1b", "#7c2d12", "#09090b"
     ];
 
-    // 초확장 단계 값 정의 (좋은쪽 47개 내림차순: 13 -> 0.25 / 중간: 0 / 나쁜쪽 53개: -1 -> -30)
     const GOOD_VALUES_ASC = [
       0.25,0.5,0.75,1,1.25,1.5,1.75,1.875,2,2.25,2.5,2.75,3,3.25,3.5,3.75,
       4,4.25,4.5,4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,7.25,7.5,7.75,
@@ -490,12 +481,7 @@
       -15,-15.5,-16,-16.5,-17,-17.5,-18,-18.5,-19,-19.5,-20,-20.5,-21,-21.5,
       -22,-23,-24,-25,-26,-27,-28,-29,-30
     ];
-
-    const EXT_LEVELS_RAW = [
-      ...[...GOOD_VALUES_ASC].reverse(),
-      0,
-      ...BAD_VALUES_DESC
-    ];
+    const EXT_LEVELS_RAW = [...[...GOOD_VALUES_ASC].reverse(), 0, ...BAD_VALUES_DESC];
 
     function lerpColor(hexA, hexB, t) {
       const a = parseInt(hexA.slice(1), 16);
@@ -507,15 +493,13 @@
     }
 
     function buildPaletteExt() {
-      const goodLen = GOOD_VALUES_ASC.length; // 47
-      const badLen = BAD_VALUES_DESC.length;  // 53
+      const goodLen = GOOD_VALUES_ASC.length;
+      const badLen = BAD_VALUES_DESC.length;
       return EXT_LEVELS_RAW.map((val, idx) => {
         let hex, zone, rangeText;
         if (val > 0) {
           const t = idx / Math.max(1, goodLen - 1);
-          hex = t < 0.5
-            ? lerpColor("#38bdf8", "#10b981", t * 2)
-            : lerpColor("#10b981", "#a3e635", (t - 0.5) * 2);
+          hex = t < 0.5 ? lerpColor("#38bdf8", "#10b981", t * 2) : lerpColor("#10b981", "#a3e635", (t - 0.5) * 2);
           zone = "좋은쪽";
           const hi = idx === 0 ? 100.0 : (77.0 + ((goodLen - idx) / goodLen) * 23.0);
           const lo = 77.0 + ((goodLen - 1 - idx) / goodLen) * 23.0;
@@ -527,9 +511,7 @@
         } else {
           const badIdx = idx - (goodLen + 1);
           const t = badIdx / Math.max(1, badLen - 1);
-          hex = t < 0.5
-            ? lerpColor("#f97316", "#dc2626", t * 2)
-            : lerpColor("#dc2626", "#111827", (t - 0.5) * 2);
+          hex = t < 0.5 ? lerpColor("#f97316", "#dc2626", t * 2) : lerpColor("#dc2626", "#111827", (t - 0.5) * 2);
           zone = "나쁜쪽";
           const hi = 75.0 - (badIdx / badLen) * 75.0;
           const lo = badIdx === badLen - 1 ? 0.0 : 75.0 - ((badIdx + 1) / badLen) * 75.0;
@@ -538,19 +520,14 @@
         const rgb = parseInt(hex.slice(1), 16);
         const lum = (0.299 * ((rgb >> 16) & 255) + 0.587 * ((rgb >> 8) & 255) + 0.114 * (rgb & 255)) / 255;
         return {
-          idx: idx + 1,
-          val,
-          label: val > 0 ? `+${val}` : `${val}`,
-          hex,
-          zone,
-          rangeText,
-          textColor: lum > 0.62 ? "#0f172a" : "#ffffff"
+          idx: idx + 1, val, label: val > 0 ? `+${val}` : `${val}`,
+          hex, zone, rangeText, textColor: lum > 0.62 ? "#0f172a" : "#ffffff"
         };
       });
     }
 
     const PALETTE_EXT = buildPaletteExt();
-    const EXT_TOTAL = PALETTE_EXT.length; // 101
+    const EXT_TOTAL = PALETTE_EXT.length;
 
     let useExtScale = false;
     let allowNegative = false;
@@ -575,24 +552,12 @@
     }
 
     function scoreToLevel19(score) {
-      if (score >= 98.5) return 1;
-      if (score >= 96.0) return 2;
-      if (score >= 93.5) return 3;
-      if (score >= 91.0) return 4;
-      if (score >= 88.5) return 5;
-      if (score >= 86.0) return 6;
-      if (score >= 83.5) return 7;
-      if (score >= 81.0) return 8;
-      if (score >= 78.5) return 9;
-      if (score >= 75.0) return 10;
-      if (score >= 71.0) return 11;
-      if (score >= 67.0) return 12;
-      if (score >= 63.0) return 13;
-      if (score >= 59.0) return 14;
-      if (score >= 54.5) return 15;
-      if (score >= 50.0) return 16;
-      if (score >= 44.0) return 17;
-      if (score >= 38.0) return 18;
+      if (score >= 98.5) return 1; if (score >= 96.0) return 2; if (score >= 93.5) return 3;
+      if (score >= 91.0) return 4; if (score >= 88.5) return 5; if (score >= 86.0) return 6;
+      if (score >= 83.5) return 7; if (score >= 81.0) return 8; if (score >= 78.5) return 9;
+      if (score >= 75.0) return 10; if (score >= 71.0) return 11; if (score >= 67.0) return 12;
+      if (score >= 63.0) return 13; if (score >= 59.0) return 14; if (score >= 54.5) return 15;
+      if (score >= 50.0) return 16; if (score >= 44.0) return 17; if (score >= 38.0) return 18;
       return 19;
     }
 
@@ -600,32 +565,20 @@
       const goodLen = GOOD_VALUES_ASC.length;
       const badLen = BAD_VALUES_DESC.length;
       if (score >= 77.0) {
-        const clamped = Math.min(100, score);
-        const ratio = (100 - clamped) / 23.0;
-        const pos = Math.max(0, Math.min(goodLen - 1, Math.floor(ratio * goodLen)));
+        const pos = Math.max(0, Math.min(goodLen - 1, Math.floor(((100 - Math.min(100, score)) / 23.0) * goodLen)));
         return PALETTE_EXT[pos];
       }
-      if (score >= 75.0) return PALETTE_EXT[goodLen]; // 0
-      const clamped = Math.max(0, score);
-      const ratio = (75.0 - clamped) / 75.0;
-      const badPos = Math.max(0, Math.min(badLen - 1, Math.floor(ratio * badLen)));
+      if (score >= 75.0) return PALETTE_EXT[goodLen];
+      const badPos = Math.max(0, Math.min(badLen - 1, Math.floor(((75.0 - Math.max(0, score)) / 75.0) * badLen)));
       return PALETTE_EXT[goodLen + 1 + badPos];
     }
 
-    // 전체 등급: S+, S, A+, A, A-, B+, B, C, D, E, F
     function scoreToGrade(rawScore) {
       if (rawScore < 0) return "F";
-      if (rawScore >= 98) return "S+";
-      if (rawScore >= 95) return "S";
-      if (rawScore >= 92) return "A+";
-      if (rawScore >= 88) return "A";
-      if (rawScore >= 85) return "A-";
-      if (rawScore >= 80) return "B+";
-      if (rawScore >= 75) return "B";
-      if (rawScore >= 65) return "C";
-      if (rawScore >= 50) return "D";
-      if (rawScore >= 30) return "E";
-      return "F";
+      if (rawScore >= 98) return "S+"; if (rawScore >= 95) return "S"; if (rawScore >= 92) return "A+";
+      if (rawScore >= 88) return "A"; if (rawScore >= 85) return "A-"; if (rawScore >= 80) return "B+";
+      if (rawScore >= 75) return "B"; if (rawScore >= 65) return "C"; if (rawScore >= 50) return "D";
+      if (rawScore >= 30) return "E"; return "F";
     }
 
     function formatLevelLabel(rawScore) {
@@ -667,16 +620,13 @@
         </div>
       `).join("");
 
-      if (useExtScale) {
-        showPaletteInfo(`현재 위치(초확장): ${activeExt.label} (${activeExt.idx}/${EXT_TOTAL}단계 · ${activeExt.zone}, ${activeExt.rangeText})`);
-      } else {
-        showPaletteInfo(`현재 위치(19단계): ${active19} / 19단계 (${active19 === 10 ? "기준" : active19 < 10 ? "안전" : "위험"})`);
-      }
+      showPaletteInfo(useExtScale
+        ? `현재 위치(초확장): ${activeExt.label} (${activeExt.idx}/${EXT_TOTAL}단계 · ${activeExt.zone}, ${activeExt.rangeText})`
+        : `현재 위치(19단계): ${active19} / 19단계 (${active19 === 10 ? "기준" : active19 < 10 ? "안전" : "위험"})`
+      );
     }
 
-    function showPaletteInfo(msg) {
-      document.getElementById("paletteInfo").textContent = msg;
-    }
+    function showPaletteInfo(msg) { document.getElementById("paletteInfo").textContent = msg; }
 
     function buildSemPanel(sem) {
       const target = document.getElementById(`semPanel${sem}`);
@@ -703,39 +653,55 @@
         `;
       }
 
+      // 학교알리미 순서:
+      // 1.공식 학폭위 수 → 2.피해학생수 → 3.가해학생수 → 4.유형별합계 → 5.고수위건수(신체/금품/성폭력/기타)
+      // → 6.보호조치 → 7.선도조치 → 8.학생특별교육 → 9.학부모특별교육 → 10.자체해결
       target.innerHTML = `
         <div class="sem-toolbar">
-          <span><strong>${sem}학기</strong> 학폭위·조치·자체해결 입력</span>
+          <span><strong>${sem}학기</strong> 학교알리미 기재 순서 입력</span>
           <button type="button" class="small" onclick="clearSemester(${sem})">전무 (전체 0)</button>
         </div>
+
         <div class="grid-3">
-          <div class="field"><label>D. 공식 학폭위 수</label><input type="number" id="s${sem}_D" min="0" value="0" oninput="recalc()" /></div>
-          <div class="field"><label>F. 유형별 합계</label><input type="number" id="s${sem}_F" min="0" value="0" oninput="recalc()" /></div>
-          <div class="field"><label>다. 자체해결 건수</label><input type="number" id="s${sem}_selfH" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>1. 공식 학폭위 수(D)</label><input type="number" id="s${sem}_D" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>2. 피해학생수(G)</label><input type="number" id="s${sem}_G" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>3. 가해학생수(I)</label><input type="number" id="s${sem}_I" min="0" value="0" oninput="recalc()" /></div>
         </div>
-        <div class="mini-grid" style="margin-top:8px;">
-          <div class="field"><label>E. 신체폭력</label><input type="number" id="s${sem}_e0" min="0" value="0" oninput="recalc()" /></div>
-          <div class="field"><label>E. 금품갈취</label><input type="number" id="s${sem}_e1" min="0" value="0" oninput="recalc()" /></div>
-          <div class="field"><label>E. 기타 유형</label><input type="number" id="s${sem}_otherType" min="0" value="0" oninput="recalc()" /></div>
-          <div class="field"><label>G. 피해 인원</label><input type="number" id="s${sem}_G" min="0" value="0" oninput="recalc()" /></div>
-          <div class="field"><label>I. 가해 인원</label><input type="number" id="s${sem}_I" min="0" value="0" oninput="recalc()" /></div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>4. 유형별 합계(F)</label><input type="number" id="s${sem}_F" min="0" value="0" oninput="recalc()" /></div>
+          <div class="field"><label>10. 자체해결 건수(다)</label><input type="number" id="s${sem}_selfH" min="0" value="0" oninput="recalc()" /></div>
+        </div>
+
+        <div class="sub-box">
+          <div class="sub-title">5. 고수위·유형별 건수 (신체 · 금품 · 성폭력 · 기타)</div>
+          <div class="mini-grid">
+            <div class="field"><label>신체폭력</label><input type="number" id="s${sem}_e0" min="0" value="0" oninput="recalc()" /></div>
+            <div class="field"><label>금품갈취</label><input type="number" id="s${sem}_e1" min="0" value="0" oninput="recalc()" /></div>
+            <div class="field"><label>성폭력</label><input type="number" id="s${sem}_e2" min="0" value="0" oninput="recalc()" /></div>
+            <div class="field"><label>기타 유형</label><input type="number" id="s${sem}_otherType" min="0" value="0" oninput="recalc()" /></div>
+          </div>
+        </div>
+
+        <div class="sub-box"><div class="sub-title">6. 보호조치(H)</div><div class="mini-grid">${hHtml}</div></div>
+        <div class="sub-box"><div class="sub-title">7. 선도조치(J, 1~9호)</div><div class="mini-grid">${jHtml}</div></div>
+
+        <div class="grid-2" style="margin-top:10px;">
           <div class="field">
-            <label>학생 특별교육 (요/완)</label>
+            <label>8. 학생 특별교육 (요/완)</label>
             <div style="display:flex; gap:4px;">
               <input type="number" id="s${sem}_stuReq" min="0" value="0" oninput="recalc()" />
               <input type="number" id="s${sem}_stuDone" min="0" value="0" oninput="recalc()" />
             </div>
           </div>
           <div class="field">
-            <label>학부모 특별교육 (요/완)</label>
+            <label>9. 학부모 특별교육 (요/완)</label>
             <div style="display:flex; gap:4px;">
               <input type="number" id="s${sem}_parReq" min="0" value="0" oninput="recalc()" />
               <input type="number" id="s${sem}_parDone" min="0" value="0" oninput="recalc()" />
             </div>
           </div>
         </div>
-        <div class="sub-box"><div class="sub-title">${sem}학기 보호조치(H)</div><div class="mini-grid">${hHtml}</div></div>
-        <div class="sub-box"><div class="sub-title">${sem}학기 선도조치(J, 1~9호)</div><div class="mini-grid">${jHtml}</div></div>
       `;
     }
 
@@ -772,17 +738,18 @@
       }
       return {
         D: Math.max(0, Number(document.getElementById(`s${sem}_D`).value) || 0),
-        F: Math.max(0, Number(document.getElementById(`s${sem}_F`).value) || 0),
-        selfH: Math.max(0, Number(document.getElementById(`s${sem}_selfH`).value) || 0),
-        e0: Math.max(0, Number(document.getElementById(`s${sem}_e0`).value) || 0),
-        e1: Math.max(0, Number(document.getElementById(`s${sem}_e1`).value) || 0),
-        otherType: Math.max(0, Number(document.getElementById(`s${sem}_otherType`).value) || 0),
         G: Math.max(0, Number(document.getElementById(`s${sem}_G`).value) || 0),
         I: Math.max(0, Number(document.getElementById(`s${sem}_I`).value) || 0),
+        F: Math.max(0, Number(document.getElementById(`s${sem}_F`).value) || 0),
+        e0: Math.max(0, Number(document.getElementById(`s${sem}_e0`).value) || 0),
+        e1: Math.max(0, Number(document.getElementById(`s${sem}_e1`).value) || 0),
+        e2: Math.max(0, Number(document.getElementById(`s${sem}_e2`).value) || 0),
+        otherType: Math.max(0, Number(document.getElementById(`s${sem}_otherType`).value) || 0),
         stuReq: Math.max(0, Number(document.getElementById(`s${sem}_stuReq`).value) || 0),
         stuDone: Math.max(0, Number(document.getElementById(`s${sem}_stuDone`).value) || 0),
         parReq: Math.max(0, Number(document.getElementById(`s${sem}_parReq`).value) || 0),
         parDone: Math.max(0, Number(document.getElementById(`s${sem}_parDone`).value) || 0),
+        selfH: Math.max(0, Number(document.getElementById(`s${sem}_selfH`).value) || 0),
         hReq, hDone, jReq, jDone
       };
     }
@@ -816,7 +783,7 @@
 
       const hasSevere = s.jReq.slice(5).some(v => v > 0);
       const otherW = hasSevere ? 3.0 : 1.5;
-      const rawSevere = (s.e0 * 2.5) + (s.e1 * 4.0) + (s.otherType * otherW);
+      const rawSevere = (s.e0 * 2.5) + (s.e1 * 4.0) + (s.e2 * 5.0) + (s.otherType * otherW);
       let ded3Base = Math.min(25, rawSevere * (500 / Math.max(250, small.effA)) * small.densityMult);
       if (small.singleEventCap && (s.D + s.selfH) <= 1 && !hasSevere) ded3Base = Math.min(ded3Base, 4.0);
 
@@ -870,13 +837,13 @@
       const eduPenalty = Number((stuPenalty + parPenalty).toFixed(1));
 
       let softPenalty = 0;
-      const hasSevereType = (s.e0 + s.e1) > 0;
+      const hasSevereType = (s.e0 + s.e1 + s.e2) > 0;
       const maxJLevel = s.jReq.reduce((max, cnt, idx) => cnt > 0 ? idx + 1 : max, 0);
       const hasHeavyProtect = (s.hReq[1] + s.hReq[2] + s.hReq[3]) > 0;
 
       if (hasSevereType && s.I > 0 && maxJLevel > 0 && maxJLevel <= 3) {
         softPenalty += 1.5;
-        flags.push(`${semLabel} 중대 유형 대비 경징계(1~3호) 집중 — 과소 처분 의심 → -1.5점`);
+        flags.push(`${semLabel} 고수위(신체·금품·성폭력) 대비 경징계(1~3호) 집중 → -1.5점`);
       }
       if (hasHeavyProtect && s.I > 0 && maxJLevel > 0 && maxJLevel <= 3) {
         softPenalty += 1.0;
@@ -1014,7 +981,7 @@
     }
 
     function setSemValues(sem, obj) {
-      ["D", "F", "selfH", "e0", "e1", "otherType", "G", "I", "stuReq", "stuDone", "parReq", "parDone"].forEach(k => {
+      ["D", "G", "I", "F", "e0", "e1", "e2", "otherType", "stuReq", "stuDone", "parReq", "parDone", "selfH"].forEach(k => {
         document.getElementById(`s${sem}_${k}`).value = obj[k] || 0;
       });
       for (let i = 0; i < 5; i++) {
@@ -1033,29 +1000,29 @@
         document.getElementById("schoolName").value = "수명고(사례)";
         document.getElementById("A").value = 546; document.getElementById("B").value = 78; document.getElementById("C").value = 3;
         setSurveyDetails({ e0: 1, eOther: 2, tClass: 0, tBreak: 2, tOther: 1, rNonePct: 12.0 });
-        setSemValues(1, { D: 2, F: 2, selfH: 1, otherType: 2, G: 2, I: 0, parReq: 1, parDone: 1 });
-        setSemValues(2, { D: 2, F: 2, selfH: 1, e0: 2, G: 1, I: 2, stuReq: 1, stuDone: 1, parReq: 1, parDone: 1, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
+        setSemValues(1, { D: 2, G: 2, I: 0, F: 2, e2: 2, parReq: 1, parDone: 1, selfH: 1 });
+        setSemValues(2, { D: 2, G: 1, I: 2, F: 2, e0: 2, stuReq: 1, stuDone: 1, parReq: 1, parDone: 1, selfH: 1, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
       } else if (key === "edu_gap") {
         document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "교육미이수고";
         document.getElementById("A").value = 560; document.getElementById("B").value = 82.0; document.getElementById("C").value = 3;
         setSurveyDetails({ e0: 1, eOther: 1, tBreak: 2, rNonePct: 20.0 });
-        setSemValues(1, { D: 2, F: 2, selfH: 0, e0: 2, G: 2, I: 2, stuReq: 3, stuDone: 1, parReq: 4, parDone: 1, jReq: [0,0,0,0,0,2,0,0,0], jDone: [0,0,0,0,0,2,0,0,0] });
-        setSemValues(2, { D: 0, F: 0, selfH: 1 });
+        setSemValues(1, { D: 2, G: 2, I: 2, F: 2, e0: 2, stuReq: 3, stuDone: 1, parReq: 4, parDone: 1, jReq: [0,0,0,0,0,2,0,0,0], jDone: [0,0,0,0,0,2,0,0,0] });
+        setSemValues(2, { selfH: 1 });
       } else if (key === "survey_risk") {
         document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "수업시간·무대응고";
         document.getElementById("A").value = 580; document.getElementById("B").value = 75.0; document.getElementById("C").value = 9;
         setSurveyDetails({ e0: 3, e1: 2, eOther: 5, tClass: 5, tBreak: 3, tOther: 2, rNonePct: 65.0 });
-        setSemValues(1, { D: 1, F: 1, selfH: 1, e0: 1, G: 1, I: 1, jReq: [1,0,0,0,0,0,0,0,0], jDone: [1,0,0,0,0,0,0,0,0] });
+        setSemValues(1, { D: 1, G: 1, I: 1, F: 1, e0: 1, selfH: 1, jReq: [1,0,0,0,0,0,0,0,0], jDone: [1,0,0,0,0,0,0,0,0] });
         setSemValues(2, {});
       } else {
         document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "붕괴사례고";
         document.getElementById("A").value = 420; document.getElementById("B").value = 38.0; document.getElementById("C").value = 18;
         setSurveyDetails({ e0: 6, e1: 3, eOther: 9, tClass: 8, tBreak: 5, tOther: 5, rNonePct: 75.0 });
-        setSemValues(1, { D: 9, F: 12, e0: 6, e1: 3, otherType: 3, G: 10, I: 14, stuReq: 5, parReq: 6, hReq: [3,2,2,2,1], jReq: [2,2,2,2,2,3,2,2,2] });
-        setSemValues(2, { D: 8, F: 10, e0: 5, e1: 2, otherType: 2, G: 8, I: 12, stuReq: 4, parReq: 5, hReq: [2,2,2,1,1], jReq: [2,2,2,2,2,2,2,1,2] });
+        setSemValues(1, { D: 9, G: 10, I: 14, F: 12, e0: 6, e1: 3, e2: 2, otherType: 1, stuReq: 5, parReq: 6, hReq: [3,2,2,2,1], jReq: [2,2,2,2,2,3,2,2,2] });
+        setSemValues(2, { D: 8, G: 8, I: 12, F: 10, e0: 5, e1: 2, e2: 1, otherType: 2, stuReq: 4, parReq: 5, hReq: [2,2,2,1,1], jReq: [2,2,2,2,2,2,2,1,2] });
       }
       recalc();
     }
