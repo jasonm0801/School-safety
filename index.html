@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (초확장 좋은쪽 +1·고수위 가중치 차등)</title>
+  <title>학교안전지수 계산기 (목운중·양천고 기본)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -283,9 +283,10 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계(좋은쪽 +1) · 고수위 차등(신체 &lt;&lt; 금품 &lt; 성폭력)</p>
+      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계(좋은쪽 +1) · 기본값: 목운중(중) · 양천고(고)</p>
       <div class="preset-row">
-        <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
+        <button class="small" onclick="loadPreset('mid_default')">중: 목운중학교 (기본)</button>
+        <button class="small" onclick="loadPreset('high_default')">고: 양천고등학교 (기본)</button>
         <button class="small" onclick="loadPreset('edu_gap')">고: 학생/학부모 교육 미이수</button>
         <button class="small" onclick="loadPreset('survey_risk')">고: 수업시간·무대응(65%) 위험</button>
         <button class="small" onclick="loadPreset('extreme_neg')">고: 음수(붕괴) 사례</button>
@@ -340,11 +341,11 @@
             <option value="high" selected>고등학교 (81.9%)</option>
           </select>
         </div>
-        <div class="field"><label>학교명</label><input type="text" id="schoolName" value="여의도여고" oninput="recalc()" /></div>
-        <div class="field"><label>A. 전교생 수(명)</label><input type="number" id="A" min="1" value="445" oninput="recalc()" /></div>
+        <div class="field"><label>학교명</label><input type="text" id="schoolName" value="양천고등학교" oninput="recalc()" /></div>
+        <div class="field"><label>A. 전교생 수(명)</label><input type="number" id="A" min="1" value="826" oninput="recalc()" /></div>
       </div>
       <div class="grid-3" style="margin-top:8px;">
-        <div class="field"><label id="bLabel">B. 실태조사 참여율(% / 평균 81.9)</label><input type="number" id="B" min="0" max="100" step="0.1" value="66.5" oninput="recalc()" /></div>
+        <div class="field"><label id="bLabel">B. 실태조사 참여율(% / 평균 81.9)</label><input type="number" id="B" min="0" max="100" step="0.1" value="85.5" oninput="recalc()" /></div>
         <div class="field"><label>C. 실태조사 피해 응답자(명)</label><input type="number" id="C" min="0" value="3" oninput="recalc()" /></div>
         <div class="field"><label>학기 편차 임계값(점)</label><input type="number" id="diffThreshold" min="1" step="0.5" value="15" oninput="recalc()" /></div>
       </div>
@@ -470,7 +471,6 @@
       "#6b21a8", "#991b1b", "#7c2d12", "#09090b"
     ];
 
-    // 기존 좋은 쪽(0.25~13)에 +1 적용 -> 1.25~14
     const GOOD_VALUES_ASC = [
       0.25,0.5,0.75,1,1.25,1.5,1.75,1.875,2,2.25,2.5,2.75,3,3.25,3.5,3.75,
       4,4.25,4.5,4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,7.25,7.5,7.75,
@@ -780,7 +780,6 @@
       if (small.singleEventCap && s.D === 1) densityBase = Math.min(densityBase, 3.5);
       const ded2Base = Math.min(20, densityBase + Math.max(0, s.F - s.D) * 0.5 + Math.max(0, s.I - s.G) * 0.8);
 
-      // 신체폭력(우발·몸싸움 포함) << 금품갈취(일진 문화) < 성폭력(고수위 범죄)
       const hasSevere = s.jReq.slice(5).some(v => v > 0);
       const otherW = hasSevere ? 2.5 : 1.2;
       const rawSevere = (s.e0 * 1.5) + (s.e1 * 4.5) + (s.e2 * 7.0) + (s.otherType * otherW);
@@ -995,13 +994,42 @@
     }
 
     function loadPreset(key) {
-      if (key === "split_demo") {
+      if (key === "mid_default") {
+        // 목운중학교 (중학교 기본)
+        document.getElementById("schoolType").value = "mid";
+        document.getElementById("schoolName").value = "목운중학교";
+        document.getElementById("A").value = 1405;
+        document.getElementById("B").value = 60.7;
+        document.getElementById("C").value = 29;
+        document.getElementById("diffThreshold").value = 15;
+        setSurveyDetails({ e0: 6, e1: 2, eOther: 40, tClass: 5, tBreak: 42, tOther: 20, rNonePct: 1.7 });
+        setSemValues(1, { selfH: 6 });
+        setSemValues(2, {
+          D: 14, G: 9, I: 10, F: 14,
+          e0: 6, e1: 1, e2: 1, otherType: 5,
+          hReq: [2, 0, 0, 0, 0], hDone: [0, 0, 0, 0, 0],
+          jReq: [2, 8, 7, 1, 0, 0, 0, 0, 0], jDone: [2, 8, 7, 1, 0, 0, 0, 0, 0],
+          stuReq: 8, stuDone: 8, parReq: 8, parDone: 8,
+          selfH: 0
+        });
+      } else if (key === "high_default") {
+        // 양천고등학교 (고등학교 기본)
         document.getElementById("schoolType").value = "high";
-        document.getElementById("schoolName").value = "수명고(사례)";
-        document.getElementById("A").value = 546; document.getElementById("B").value = 78; document.getElementById("C").value = 3;
-        setSurveyDetails({ e0: 1, eOther: 2, tClass: 0, tBreak: 2, tOther: 1, rNonePct: 12.0 });
-        setSemValues(1, { D: 2, G: 2, I: 0, F: 2, e2: 2, parReq: 1, parDone: 1, selfH: 1 });
-        setSemValues(2, { D: 2, G: 1, I: 2, F: 2, e0: 2, stuReq: 1, stuDone: 1, parReq: 1, parDone: 1, selfH: 1, jReq: [1,1,0,0,0,0,0,0,0], jDone: [1,1,0,0,0,0,0,0,0] });
+        document.getElementById("schoolName").value = "양천고등학교";
+        document.getElementById("A").value = 826;
+        document.getElementById("B").value = 85.5;
+        document.getElementById("C").value = 3;
+        document.getElementById("diffThreshold").value = 15;
+        setSurveyDetails({ e0: 2, e1: 0, eOther: 7, tClass: 2, tBreak: 5, tOther: 0, rNonePct: 25 });
+        setSemValues(1, {
+          D: 2, G: 1, I: 1, F: 2,
+          e0: 1, e1: 0, e2: 0, otherType: 0,
+          hReq: [1, 1, 1, 1, 0], hDone: [1, 1, 1, 1, 0],
+          jReq: [0, 1, 0, 0, 1, 0, 1, 0, 0], jDone: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+          stuReq: 1, stuDone: 1, parReq: 1, parDone: 1,
+          selfH: 0
+        });
+        setSemValues(2, {});
       } else if (key === "edu_gap") {
         document.getElementById("schoolType").value = "high";
         document.getElementById("schoolName").value = "교육미이수고";
@@ -1027,7 +1055,7 @@
       recalc();
     }
 
-    function resetForm() { loadPreset("split_demo"); }
+    function resetForm() { loadPreset("high_default"); }
 
     function saveCurrentSchool() {
       const r = evaluateAll();
@@ -1078,7 +1106,7 @@
 
     buildSemPanel(1);
     buildSemPanel(2);
-    loadPreset("split_demo");
+    loadPreset("high_default");
   </script>
 </body>
 </html>
