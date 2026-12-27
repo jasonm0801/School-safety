@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="학교안전지수" />
-  <title>학교안전지수 계산기 (학폭위 성폭력 추가·학교알리미 순서)</title>
+  <title>학교안전지수 계산기 (초확장 좋은쪽 +1·고수위 가중치 차등)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -283,7 +283,7 @@
   <div class="container">
     <div class="card">
       <h1>학교안전지수 계산기</h1>
-      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계 · 학폭위 성폭력 분리 · 학교알리미 순서 반영</p>
+      <p class="subtitle">11등급(S+~F) · 19단계 / 초확장 101단계(좋은쪽 +1) · 고수위 차등(신체 &lt;&lt; 금품 &lt; 성폭력)</p>
       <div class="preset-row">
         <button class="small" onclick="loadPreset('split_demo')">고: 1학기 타교생 → 2학기 교내</button>
         <button class="small" onclick="loadPreset('edu_gap')">고: 학생/학부모 교육 미이수</button>
@@ -446,7 +446,7 @@
       </div>
 
       <div class="palette-divider">
-        <div class="palette-subtitle">초확장 단계 색상표 (좋은쪽 47 · 중간 1 · 나쁜쪽 53 = 총 101단계)</div>
+        <div class="palette-subtitle">초확장 단계 색상표 (좋은쪽 +1 적용: +1.25~+14 · 중간 0 · 나쁜쪽 -1~-30)</div>
         <div class="scale-grid-ext" id="paletteExt"></div>
       </div>
 
@@ -470,11 +470,13 @@
       "#6b21a8", "#991b1b", "#7c2d12", "#09090b"
     ];
 
+    // 기존 좋은 쪽(0.25~13)에 +1 적용 -> 1.25~14
     const GOOD_VALUES_ASC = [
       0.25,0.5,0.75,1,1.25,1.5,1.75,1.875,2,2.25,2.5,2.75,3,3.25,3.5,3.75,
       4,4.25,4.5,4.75,5,5.25,5.5,5.75,6,6.25,6.5,6.75,7,7.25,7.5,7.75,
       8,8.25,8.5,8.75,9,9.25,9.5,9.75,10,10.5,11,11.5,12,12.5,13
-    ];
+    ].map(v => Number((v + 1).toFixed(3)));
+
     const BAD_VALUES_DESC = [
       -1,-2,-3,-3.5,-4,-4.5,-5,-5.5,-5.75,-6,-6.5,-7,-7.5,-8,-8.5,-9,-9.5,
       -9.75,-9.875,-10,-10.5,-11,-11.5,-11.75,-12,-12.5,-13,-13.5,-14,-14.5,
@@ -500,7 +502,7 @@
         if (val > 0) {
           const t = idx / Math.max(1, goodLen - 1);
           hex = t < 0.5 ? lerpColor("#38bdf8", "#10b981", t * 2) : lerpColor("#10b981", "#a3e635", (t - 0.5) * 2);
-          zone = "좋은쪽";
+          zone = "좋은쪽(+1)";
           const hi = idx === 0 ? 100.0 : (77.0 + ((goodLen - idx) / goodLen) * 23.0);
           const lo = 77.0 + ((goodLen - 1 - idx) / goodLen) * 23.0;
           rangeText = `${lo.toFixed(1)}~${hi.toFixed(1)}점`;
@@ -653,9 +655,6 @@
         `;
       }
 
-      // 학교알리미 순서:
-      // 1.공식 학폭위 수 → 2.피해학생수 → 3.가해학생수 → 4.유형별합계 → 5.고수위건수(신체/금품/성폭력/기타)
-      // → 6.보호조치 → 7.선도조치 → 8.학생특별교육 → 9.학부모특별교육 → 10.자체해결
       target.innerHTML = `
         <div class="sem-toolbar">
           <span><strong>${sem}학기</strong> 학교알리미 기재 순서 입력</span>
@@ -674,7 +673,7 @@
         </div>
 
         <div class="sub-box">
-          <div class="sub-title">5. 고수위·유형별 건수 (신체 · 금품 · 성폭력 · 기타)</div>
+          <div class="sub-title">5. 고수위·유형별 건수 (신체 &lt;&lt; 금품 &lt; 성폭력 · 기타)</div>
           <div class="mini-grid">
             <div class="field"><label>신체폭력</label><input type="number" id="s${sem}_e0" min="0" value="0" oninput="recalc()" /></div>
             <div class="field"><label>금품갈취</label><input type="number" id="s${sem}_e1" min="0" value="0" oninput="recalc()" /></div>
@@ -781,11 +780,12 @@
       if (small.singleEventCap && s.D === 1) densityBase = Math.min(densityBase, 3.5);
       const ded2Base = Math.min(20, densityBase + Math.max(0, s.F - s.D) * 0.5 + Math.max(0, s.I - s.G) * 0.8);
 
+      // 신체폭력(우발·몸싸움 포함) << 금품갈취(일진 문화) < 성폭력(고수위 범죄)
       const hasSevere = s.jReq.slice(5).some(v => v > 0);
-      const otherW = hasSevere ? 3.0 : 1.5;
-      const rawSevere = (s.e0 * 2.5) + (s.e1 * 4.0) + (s.e2 * 5.0) + (s.otherType * otherW);
+      const otherW = hasSevere ? 2.5 : 1.2;
+      const rawSevere = (s.e0 * 1.5) + (s.e1 * 4.5) + (s.e2 * 7.0) + (s.otherType * otherW);
       let ded3Base = Math.min(25, rawSevere * (500 / Math.max(250, small.effA)) * small.densityMult);
-      if (small.singleEventCap && (s.D + s.selfH) <= 1 && !hasSevere) ded3Base = Math.min(ded3Base, 4.0);
+      if (small.singleEventCap && (s.D + s.selfH) <= 1 && !hasSevere && s.e2 === 0) ded3Base = Math.min(ded3Base, 4.0);
 
       const jW = [0.5, 0.5, 0.5, 1.5, 2.0, 5.0, 7.0, 12.0, 18.0];
       let jDed = 0;
@@ -837,13 +837,13 @@
       const eduPenalty = Number((stuPenalty + parPenalty).toFixed(1));
 
       let softPenalty = 0;
-      const hasSevereType = (s.e0 + s.e1 + s.e2) > 0;
+      const hasSevereType = (s.e1 + s.e2) > 0 || s.e0 >= 2;
       const maxJLevel = s.jReq.reduce((max, cnt, idx) => cnt > 0 ? idx + 1 : max, 0);
       const hasHeavyProtect = (s.hReq[1] + s.hReq[2] + s.hReq[3]) > 0;
 
       if (hasSevereType && s.I > 0 && maxJLevel > 0 && maxJLevel <= 3) {
         softPenalty += 1.5;
-        flags.push(`${semLabel} 고수위(신체·금품·성폭력) 대비 경징계(1~3호) 집중 → -1.5점`);
+        flags.push(`${semLabel} 고수위 대비 경징계(1~3호) 집중 → -1.5점`);
       }
       if (hasHeavyProtect && s.I > 0 && maxJLevel > 0 && maxJLevel <= 3) {
         softPenalty += 1.0;
@@ -905,7 +905,7 @@
       const svE0 = Math.max(0, Number(document.getElementById("sv_e0").value) || 0);
       const svE1 = Math.max(0, Number(document.getElementById("sv_e1").value) || 0);
       const svEOther = Math.max(0, Number(document.getElementById("sv_eOther").value) || 0);
-      const svTypeScore = svE0 * 1.5 + svE1 * 2.0 + svEOther * 0.6;
+      const svTypeScore = svE0 * 1.2 + svE1 * 2.5 + svEOther * 0.6;
       const dedSvType = svTypeScore > 0 ? Number(Math.min(6.0, svTypeScore * 0.4).toFixed(1)) : 0;
       if (dedSvType > 0) extraFlags.push(`실태조사 유형 수위 → -${dedSvType.toFixed(1)}점`);
 
